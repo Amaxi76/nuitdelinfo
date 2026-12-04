@@ -10,7 +10,7 @@
 | `app/museum/` | Construction des scènes, sans Vue : façades du hall (`facades.ts`), scènes de salle (`*Scene.ts`), décors des salles génériques (`stages/`), modèles intégrés (`models.ts`, `vehicles.ts`), matériaux, éclairage (`lighting.ts`), chargement des fichiers (`assets.ts`) |
 | `app/data/` | Contenu propre au client : modèles externes par objet (`assets.ts`), mèmes, cookies, casino, labo tech |
 | `shared/data/` | Contenu partagé client et serveur : `rooms.json` (salles, murs, objets, textes) et ses types (`rooms.ts`) |
-| `server/` | API Nitro : état du musée (likes, livre d'or), catalogue Decathlon, middleware du mode terminal (`curl`) |
+| `server/` | API Nitro : état du musée (likes, livre d'or), statistiques d'audience (D1), catalogue Decathlon et proxy d'images, middleware du mode terminal (`curl`) |
 | `public/` | Fichiers servis tels quels : `models/` (GLB), `memes/` (vidéos, images), `textures/` |
 | `tests/` | Tests Vitest (environnement Node, canvas simulé dans `setup.ts`) |
 
@@ -59,3 +59,10 @@ Le clic 3D se fait avec `pickAt(event, camera, objets)`, qui renvoie le `userDat
 - Les types partagés entre composants vont dans `shared/types/`. Un `<script setup>` ne peut rien exporter.
 - Les commentaires expliquent le pourquoi. Les textes visibles sont en français.
 - Avant de pousser : `npm run lint && npm run typecheck && npm test`.
+
+## Dette technique connue
+
+- Le livre d'or et les « j'aime » (`server/utils/museumState.ts`) sont persistés par fichier, ce qui ne fonctionne pas sur Workers. Il faudrait les passer sur D1, comme `server/utils/audience.ts`.
+- Les GLB ne sont pas mis en cache entre deux visites d'une salle, et aucun n'est compressé en Meshopt.
+- `public/models/spatio_temporal_hyperdrive_compartment.glb` utilise `KHR_materials_pbrSpecularGlossiness`, que three.js ne gère plus. Il faut le convertir : `npx @gltf-transform/cli metalrough <entrée> <sortie>`.
+- Le livre d'or n'a pas de limite de fréquence (il est plafonné à 50 entrées).
