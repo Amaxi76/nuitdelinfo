@@ -467,7 +467,12 @@ function shellToilet(): Model {
   const pivot = new THREE.Group().add(shell)
   pivot.position.set(0.42, 0.72, 0.12)
   g.add(pivot)
-  return { object: g, update: (t, active) => (pivot.rotation.y = t * (active ? 0.9 : 0.4)) }
+  return {
+    object: g,
+    update: (t, active) => {
+      pivot.rotation.y = t * (active ? 0.9 : 0.4)
+    },
+  }
 }
 
 function paperRoll(): Model {

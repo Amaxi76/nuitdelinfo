@@ -116,11 +116,11 @@ export function renderHall(baseUrl: string, state: MuseumStateSnapshot): string 
 
   rooms.forEach((room) => {
     const vis = THEME_VISUALS[room.facade]
-    const count = room.walls.reduce((sum, w) => sum + w.exhibits.length, 0)
+    const countLabel = room.walls ? String(room.walls.reduce((sum, w) => sum + w.exhibits.length, 0)) : '3D+'
     const roomLikes = getRoomLikes(room.id, state)
     const idCol = paint(padRight(truncate(room.id, 14), 14), ANSI.bold, vis.color)
     const nameCol = paint(padRight(truncate(room.name, 42), 42), ANSI.cream)
-    const countCol = paint(padRight(String(count), 7), ANSI.cyan)
+    const countCol = paint(padRight(countLabel, 7), ANSI.cyan)
     const likeCol = paint(`♥ ${roomLikes}`, roomLikes > 0 ? ANSI.red : ANSI.slate)
     lines.push(boxLine(`${idCol} ${nameCol} ${countCol} ${likeCol}`, ANSI.gold))
   })
@@ -153,23 +153,40 @@ export function renderRoom(baseUrl: string, roomId: string, state: MuseumStateSn
     ...boxParagraph(room.intro, color),
   ]
 
-  room.walls.forEach((wall, idx) => {
-    lines.push(boxDivider(`MUR ${idx + 1}/3 — ${wall.title.toUpperCase()}`, color))
-    for (const ex of wall.exhibits) {
-      const likes = getExhibitLikes(ex.id, state)
-      const badge = paint(`♥ ${likes}`, likes > 0 ? ANSI.red : ANSI.slate)
-      const left = `${paint('◆', color)} ${paint(truncate(ex.name, 34), ANSI.bold, ANSI.white)} ${paint(`[${ex.id}]`, ANSI.cyan)}`
-      const lineHead = `${padRight(left, INNER - 6)} ${padRight(badge, 5)}`
-      lines.push(boxLine(lineHead, color))
-      lines.push(boxLine(`  ${paint(truncate(ex.teaser, INNER - 2), ANSI.slate)}`, color))
+  const roomWalls = room.walls ?? []
+  if (roomWalls.length > 0) {
+    roomWalls.forEach((wall, idx) => {
+      lines.push(boxDivider(`MUR ${idx + 1}/3 — ${wall.title.toUpperCase()}`, color))
+      for (const ex of wall.exhibits) {
+        const likes = getExhibitLikes(ex.id, state)
+        const badge = paint(`♥ ${likes}`, likes > 0 ? ANSI.red : ANSI.slate)
+        const left = `${paint('◆', color)} ${paint(truncate(ex.name, 34), ANSI.bold, ANSI.white)} ${paint(`[${ex.id}]`, ANSI.cyan)}`
+        const lineHead = `${padRight(left, INNER - 6)} ${padRight(badge, 5)}`
+        lines.push(boxLine(lineHead, color))
+        lines.push(boxLine(`  ${paint(truncate(ex.teaser, INNER - 2), ANSI.slate)}`, color))
+      }
+    })
+  } else {
+    let specialDesc = 'Rotonde de marbre et d\'or dédiée aux toilettes au coquillage : fiche technique complète et pièce maîtresse interactive dans le navigateur 3D.'
+    if (room.cookieLab) {
+      specialDesc = 'Laboratoire des Cookies : 5 biscuits légendaires exposés sur 3 murs (Cookie RGPD, Recette originale, Cookiemaker 3000, Space Cookie) à explorer en 3D.'
+    } else if (room.arcade) {
+      specialDesc = 'Borne d\'arcade géante présentant 10 cartes collector des mèmes qui ont marqué Internet, avec effets sonores et animations 3D dans le navigateur.'
     }
-  })
+    lines.push(boxDivider('EXPERIENCE INTERACTIVE SPECIALE', color))
+    lines.push(...boxParagraph(specialDesc, color))
+  }
 
-  const sampleId = room.walls[0].exhibits[0]?.id ?? 'disque'
+  const sampleId = roomWalls[0]?.exhibits[0]?.id
+  lines.push(boxDivider('NAVIGATION & ACTIONS', color))
+  if (sampleId) {
+    lines.push(boxLine(paint(`▸ Fiche œuvre : curl -sL ${baseUrl}/oeuvre/${sampleId}`, ANSI.cyan), color))
+    lines.push(boxLine(paint(`▸ Voter ♥     : curl -sLX POST ${baseUrl}/oeuvre/${sampleId}/aimer`, ANSI.green), color))
+  } else {
+    lines.push(boxLine(paint(`▸ Ouvrir en 3D : ${baseUrl}/salle/${room.id}`, ANSI.cyan), color))
+    lines.push(boxLine(paint(`▸ Livre d'or   : curl -sL ${baseUrl}/livre-dor`, ANSI.green), color))
+  }
   lines.push(
-    boxDivider('NAVIGATION & ACTIONS', color),
-    boxLine(paint(`▸ Fiche œuvre : curl -sL ${baseUrl}/oeuvre/${sampleId}`, ANSI.cyan), color),
-    boxLine(paint(`▸ Voter ♥     : curl -sLX POST ${baseUrl}/oeuvre/${sampleId}/aimer`, ANSI.green), color),
     boxLine(
       paint(
         `▸ Précédente: /salle/${prevRoom.id}  |  Suivante: /salle/${nextRoom.id}  |  Hall: /hall`,

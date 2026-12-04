@@ -26,7 +26,9 @@ const closeBtn = ref<HTMLButtonElement>()
 
 let targetYaw = 0
 let disposed = false
-onBeforeUnmount(() => (disposed = true))
+onBeforeUnmount(() => {
+  disposed = true
+})
 
 function turn() {
   back.value = !back.value

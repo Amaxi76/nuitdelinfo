@@ -28,7 +28,9 @@ function step(n: number) {
   pos.value += n
   rx.value = ry.value = 0
 }
-const flip = () => (ry.value = Math.round(ry.value / 180) * 180 + 180)
+const flip = () => {
+  ry.value = Math.round(ry.value / 180) * 180 + 180
+}
 
 function slotStyle(k: number) {
   const a = Math.abs(k)
@@ -90,7 +92,10 @@ function stickMove(e: PointerEvent) {
   else if (Math.abs(dx) > 20) (step(Math.sign(dx)), (latched = true))
   else if (Math.abs(dy) > 20) (flip(), (latched = true))
 }
-const stickUp = () => (jx.value = jy.value = 0)
+const stickUp = () => {
+  jx.value = 0
+  jy.value = 0
+}
 
 // Audio: the centred card's sound plays on arrival and cuts the previous one. Mute survives card changes.
 const muted = ref(false)
@@ -133,7 +138,10 @@ watch(muted, play)
 
 function onKey(e: KeyboardEvent) {
   if (e.target instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter')) return
-  const act: Record<string, () => void> = { ArrowLeft: () => step(-1), ArrowRight: () => step(1), ArrowUp: flip, ArrowDown: flip, m: () => (muted.value = !muted.value), M: () => (muted.value = !muted.value) }
+  const toggleMute = () => {
+    muted.value = !muted.value
+  }
+  const act: Record<string, () => void> = { ArrowLeft: () => step(-1), ArrowRight: () => step(1), ArrowUp: flip, ArrowDown: flip, m: toggleMute, M: toggleMute }
   act[e.key]?.()
   if (act[e.key]) e.preventDefault()
 }

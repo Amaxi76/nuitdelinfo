@@ -93,7 +93,11 @@ describe('Terminal HTTP detection, parsing, and 80-column screens (curl-moi ça)
       const res = routeTerminalRequest({ method: 'GET', pathname: `/salle/${room.id}`, baseUrl: BASE_URL })
       expect(res.status).toBe(200)
       assertTerminalLayout(res.body!)
-      expect(stripAnsi(res.body!)).toContain(room.walls[0].exhibits[0]!.id)
+      if (room.walls) {
+        expect(stripAnsi(res.body!)).toContain(room.walls[0].exhibits[0]!.id)
+      } else {
+        expect(stripAnsi(res.body!)).toContain('EXPERIENCE INTERACTIVE SPECIALE')
+      }
     }
 
     for (const { exhibit } of getAllExhibits()) {

@@ -3,15 +3,17 @@ import roomsData from './rooms.json'
 export type ModelKind =
   | 'woodWheel' | 'engine' | 'gearbox' | 'battery'
   | 'discus' | 'halteres' | 'football'
+  | 'portraitMbappe' | 'portraitMarchand' | 'sportComputer'
   | 'smartphone' | 'chip' | 'drone'
   | 'cookie' | 'macarons' | 'chocolateBar'
   | 'roulette' | 'dice' | 'chips'
   | 'toilet' | 'paperRoll' | 'faucet'
   | 'cursor' | 'modem' | 'emoji'
   | 'supra' | 'delorean' | 'f1' | 'amphibious' | 'flyingCar' | 'inflatableCar'
+  | 'labCookie' | 'shellToilet'
 
 export type FacadeKind = 'sports' | 'tech' | 'automobile' | 'cookie' | 'casino' | 'toilets' | 'memes'
-export type StageKind = 'classic' | 'showroom'
+export type StageKind = 'classic' | 'showroom' | 'sportGallery'
 export type StandKind = 'plinth' | 'platform' | 'pool' | 'paddock' | 'none'
 
 export interface FxConfig {
@@ -42,6 +44,7 @@ export interface Exhibit {
   facts: string[]
   model?: ModelKind
   display?: Display
+  action?: 'decathlon-computer'
 }
 
 export interface Wall {
@@ -64,7 +67,9 @@ export interface Room {
   facade: FacadeKind
   theme: Theme
   stage?: StageKind
-  walls: [left: Wall, front: Wall, right: Wall]
+  walls?: [left: Wall, front: Wall, right: Wall]
+  arcade?: boolean
+  cookieLab?: boolean
 }
 
 export interface ExhibitRef {
@@ -84,6 +89,7 @@ export function findRoom(id: string): Room | undefined {
 export function getAllExhibits(): ExhibitRef[] {
   const list: ExhibitRef[] = []
   for (const room of rooms) {
+    if (!room.walls) continue
     room.walls.forEach((wall, wallIndex) => {
       for (const exhibit of wall.exhibits) {
         list.push({ room, wall, wallIndex, exhibit })
