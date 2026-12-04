@@ -77,10 +77,19 @@ interface RawDecathlonFile {
 
 function stripHtml(html?: string): string {
   if (!html) return ''
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+  let out = ''
+  let insideTag = false
+  for (const ch of html) {
+    if (ch === '<') {
+      insideTag = true
+      out += ' '
+    } else if (ch === '>') {
+      insideTag = false
+    } else if (!insideTag) {
+      out += ch
+    }
+  }
+  return out.replace(/\s+/g, ' ').trim()
 }
 
 function capitalize(str?: string): string {
@@ -92,10 +101,12 @@ function capitalize(str?: string): string {
 function parseComposition(comp?: string): DecathlonCompositionItem[] {
   if (!comp) return []
   const items: DecathlonCompositionItem[] = []
-  const matches = comp.matchAll(/(\d+(?:[.,]\d+)?)\s*%\s*([^,;]+)/g)
-  for (const m of matches) {
-    const pct = Number(m[1]!.replace(',', '.'))
-    const material = m[2]!.trim()
+  for (const segment of comp.split(/[,;]/)) {
+    const pctIdx = segment.indexOf('%')
+    if (pctIdx <= 0) continue
+    const rawNum = segment.slice(0, pctIdx).trim().replace(',', '.')
+    const pct = Number.parseFloat(rawNum)
+    const material = segment.slice(pctIdx + 1).trim()
     if (Number.isFinite(pct) && material) {
       items.push({ material, percent: Math.round(pct) })
     }
@@ -371,9 +382,9 @@ export default defineEventHandler(async (): Promise<DecathlonCatalogResponse> =>
     }
   }
 
-  const categories = [...new Set(products.map((p) => p.category))].sort()
-  const sports = [...new Set(products.flatMap((p) => p.sports))].sort()
-  const brands = [...new Set(products.map((p) => p.brand))].sort()
+  const categories = [...new Set(products.map((p) => p.category))].sort((a, b) => a.localeCompare(b, 'fr'))
+  const sports = [...new Set(products.flatMap((p) => p.sports))].sort((a, b) => a.localeCompare(b, 'fr'))
+  const brands = [...new Set(products.map((p) => p.brand))].sort((a, b) => a.localeCompare(b, 'fr'))
 
   return { products, categories, sports, brands }
 })

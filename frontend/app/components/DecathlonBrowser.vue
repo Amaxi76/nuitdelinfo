@@ -288,9 +288,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true))
                 :key="product.id"
                 class="product-card"
                 :class="product.uiMode"
-                tabindex="0"
                 @click="openProduct(product)"
-                @keydown.enter.prevent="openProduct(product)"
               >
                 <div class="card-media">
                   <img

@@ -49,11 +49,11 @@ const pricePerPair = computed(() => totalPrice.value / totalPairs.value)
 const recommendedSize = computed(() => {
   const eu = shoeSizeInput.value
   for (const sku of props.product.sizes) {
-    const m = sku.size.match(/(\d+)\s*\/\s*(\d+)/)
-    if (m) {
-      const min = Number(m[1])
-      const max = Number(m[2])
-      if (eu >= min && eu <= max) return sku
+    const parts = sku.size.split('/')
+    if (parts.length === 2) {
+      const min = Number.parseInt(parts[0]!.trim(), 10)
+      const max = Number.parseInt(parts[1]!.trim(), 10)
+      if (Number.isFinite(min) && Number.isFinite(max) && eu >= min && eu <= max) return sku
     }
   }
   return props.product.sizes[0]
@@ -296,12 +296,12 @@ function addMainToCart() {
 
           <div class="smart-size-bar">
             <div class="smart-size-top">
-              <span>📏 Guide malin — Votre pointure EU : <strong>{{ shoeSizeInput }}</strong></span>
+              <label for="decathlon-shoe-size">📏 Guide malin — Votre pointure EU : <strong>{{ shoeSizeInput }}</strong></label>
               <button v-if="recommendedSize" type="button" class="apply-size-btn" @click="applySmartSize">
                 Sélectionner {{ recommendedSize.size }}
               </button>
             </div>
-            <input v-model.number="shoeSizeInput" type="range" min="35" max="46" step="1" />
+            <input id="decathlon-shoe-size" v-model.number="shoeSizeInput" type="range" min="35" max="46" step="1" />
             <div class="slider-scale">
               <span>35</span><span>38</span><span>42</span><span>46</span>
             </div>

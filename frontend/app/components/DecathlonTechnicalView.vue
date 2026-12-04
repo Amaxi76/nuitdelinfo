@@ -389,10 +389,10 @@ function addMainToCart() {
 
         <div class="slider-control">
           <div class="slider-label">
-            <span>Votre taille :</span>
+            <label for="decathlon-rider-height">Votre taille :</label>
             <strong class="height-val">{{ riderHeight }} cm</strong>
           </div>
-          <input v-model.number="riderHeight" type="range" min="154" max="202" step="1" />
+          <input id="decathlon-rider-height" v-model.number="riderHeight" type="range" min="154" max="202" step="1" />
           <div class="ticks">
             <span>154 cm (XS)</span><span>173 cm (M)</span><span>188 cm (L)</span><span>200 cm (XL)</span>
           </div>
