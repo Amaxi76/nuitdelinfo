@@ -1,23 +1,14 @@
 <script setup lang="ts">
-import * as THREE from 'three'
 import type { Room } from '~/data/rooms'
 import { centerpiece } from '~/data/toilettes'
 import { assets } from '~/data/assets'
-import { box, cyl, sign } from '~/museum/architecture'
 import { loadAsset } from '~/museum/assets'
-import { LIGHTING } from '~/museum/lighting'
-import { M, worldUV } from '~/museum/materials'
-import { buildModel, type Model } from '~/museum/models'
+import { buildToiletRoomScene } from '~/museum/toiletRoomScene'
 
-// Circular marble-and-gold rotunda with a single centrepiece. Fixed viewpoint: the visitor only turns 180°
-// between the centrepiece (−z) and the exit door to the hall (+z wall).
-const props = defineProps<{ room: Room }>()
+defineProps<{ room: Room }>()
 const emit = defineEmits<{ exit: [] }>()
 
-const R = 7 // rotunda radius, metres
-const H = 5.5 // wall height; the dome starts here
-const EYE = 1.6
-const back = ref(false) // false: facing the centrepiece, true: facing the door
+const back = ref(false)
 const hovered = ref<'piece' | 'exit' | null>(null)
 const open = ref(false)
 const mouse = reactive({ x: 0, y: 0 })
@@ -42,138 +33,21 @@ function onKey(e: KeyboardEvent) {
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
-watch(open, (o) => o && nextTick(() => closeBtn.value?.focus()))
+watch(open, (o) => {
+  if (o) void nextTick(() => closeBtn.value?.focus())
+})
 
 useScene(host, ({ scene, camera, canvas }) => {
-  scene.background = new THREE.Color(0x0c0a08)
-  scene.environmentIntensity = LIGHTING.env.room
-  camera.rotation.order = 'YXZ'
-  camera.rotation.x = -0.06
-  camera.position.set(0, EYE, 5.4) // walks in on arrival, stops at z = 3.6
-  const gold = M.metal(0xd4af37, 0.22)
-  const marble = M.marble(0xf3eee6, 0x8a7f72, 3)
-
-  // Shell: marble cylinder wall, slab floor, coffered dome with a glowing oculus.
-  const wall = new THREE.Mesh(worldUV(new THREE.CylinderGeometry(R, R, H, 96, 1, true), 2.5), (marble as THREE.MeshStandardMaterial).clone())
-  ;(wall.material as THREE.Material).side = THREE.BackSide
-  wall.position.y = H / 2
-  const floor = new THREE.Mesh(worldUV(new THREE.CircleGeometry(R, 96).rotateX(-Math.PI / 2), 2.5), M.floor(0xefe9df, 0x8f8578))
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 24, 0, Math.PI * 2, 0.12, Math.PI / 2 - 0.12), M.plaster(0xf2e6cf).clone())
-  ;(dome.material as THREE.Material).side = THREE.BackSide
-  dome.position.y = H
-  const oculus = new THREE.Mesh(new THREE.CircleGeometry(R * Math.sin(0.12), 48).rotateX(Math.PI / 2), M.light(0xfff2d8, 1.3))
-  oculus.position.y = H + R * Math.cos(0.12) - 0.02
-  for (const m of [wall, floor, dome, oculus]) m.userData.noCast = true
-  scene.add(wall, floor, dome, oculus)
-
-  // Gold: inlaid floor rings, baseboard, chair rail, cornice, pilaster liserés, dome ribs and parallels.
-  const ring = (r: number, y: number, tube: number, rotX = Math.PI / 2) => {
-    const t = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 128).rotateX(rotX), gold)
-    t.position.y = y
-    t.userData.noCast = true
-    return scene.add(t)
-  }
-  ring(R - 0.06, 0.12, 0.08) // baseboard
-  ring(R - 0.03, 1.1, 0.03) // chair rail
-  ring(R - 0.1, H - 0.1, 0.14) // cornice
-  ring(R - 0.05, H - 0.45, 0.03)
-  for (const r of [2.2, 2.32, 4.6]) ring(r, 0.002, 0.02) // floor inlays around the pedestal
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2
-    if (Math.abs(Math.sin(a)) < 0.25 && Math.cos(a) > 0) continue // keep the door's wall section clear (+z)
-    const p = box(0.05, H - 1.5, 0.02, gold, Math.sin(a) * (R - 0.03), 1.1 + (H - 1.5) / 2 - 0.1, Math.cos(a) * (R - 0.03))
-    p.rotation.y = a
-    scene.add(p)
-  }
-  for (let i = 0; i < 12; i++) {
-    const rib = new THREE.Mesh(new THREE.TorusGeometry(R - 0.04, 0.05, 8, 48, Math.PI / 2 - 0.12), gold)
-    rib.rotation.y = (i / 12) * Math.PI * 2
-    rib.position.y = H
-    rib.userData.noCast = true
-    scene.add(rib)
-  }
-  for (const phi of [0.45, 0.85, 1.2]) ring(R * Math.sin(phi), H + R * Math.cos(phi), 0.04)
-  ring(R * Math.sin(0.12), H + R * Math.cos(0.12) - 0.05, 0.08) // oculus rim
-
-  // Pedestal: stepped marble drum with gold bands.
-  const ped = new THREE.Group()
-  const darkMarble = M.marble(0x2a2522, 0xc9a24a, 7)
-  ped.add(cyl(1.5, 1.55, 0.15, darkMarble, 0, 0.075, 0, 96), cyl(1.25, 1.3, 0.15, marble, 0, 0.225, 0, 96))
-  ped.add(cyl(0.6, 0.7, 0.75, marble, 0, 0.675, 0, 96), cyl(0.75, 0.75, 0.08, darkMarble, 0, 1.09, 0, 96))
-  ped.add(cyl(1.56, 1.56, 0.025, gold, 0, 0.15, 0, 96), cyl(1.31, 1.31, 0.025, gold, 0, 0.3, 0, 96), cyl(0.77, 0.77, 0.03, gold, 0, 1.06, 0, 96))
-  scene.add(ped)
-  const TOP = 1.13
-
-  // Centrepiece: the built-in placeholder, swapped for the real file when data/assets.ts lists it.
-  const holder = new THREE.Group()
-  holder.position.y = TOP
-  holder.scale.setScalar(1.7)
-  holder.userData.pick = 'piece'
-  holder.userData.dynamic = true
-  let model: Model = buildModel[centerpiece.model]()
-  holder.add(model.object)
-  scene.add(holder)
+  const { holder, door, swapModel, update } = buildToiletRoomScene(scene, camera)
   const asset = assets[centerpiece.id]
-  if (asset)
-    loadAsset(asset).then(
+  if (asset) {
+    void loadAsset(asset).then(
       (m) => {
-        if (disposed) return
-        holder.remove(model.object)
-        holder.add(m.object)
-        model = m
+        if (!disposed) swapModel(m)
       },
       (err) => console.warn(`[assets] ${centerpiece.id}: ${asset.src} not loaded, placeholder kept`, err),
     )
-
-  // Exit: double door of black lacquer in a gold frame, on the +z wall, a gilded "HALL" sign in its transom.
-  const door = new THREE.Group()
-  const lacquer = new THREE.MeshPhysicalMaterial({ color: 0x15110e, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 })
-  door.add(box(2.9, 3.9, 0.35, gold, 0, 1.95, -0.1)) // frame
-  for (const s of [-1, 1]) {
-    door.add(box(1.18, 3.0, 0.1, lacquer, s * 0.6, 1.5, 0.1))
-    door.add(box(0.9, 2.5, 0.02, gold, s * 0.6, 1.5, 0.16).add(box(0.84, 2.44, 0.03, lacquer, 0, 0, 0.005))) // gold moulding
-    door.add(cyl(0.02, 0.02, 0.7, gold, s * 0.1, 1.4, 0.22, 16))
   }
-  const label = sign('HALL', 1.6, 0.4, { fg: '#e8c76a', metal: true, glow: 0.3 })
-  label.position.set(0, 3.42, 0.12) // in the transom, so it stays in view
-  door.add(box(2.4, 0.6, 0.06, darkMarble, 0, 3.42, 0.07), label)
-  door.scale.setScalar(0.75)
-  door.position.z = R - 0.2
-  door.rotation.y = Math.PI
-  door.userData.pick = 'exit'
-  scene.add(door)
-
-  // Light: dim warm fill, a zenithal beam from the oculus, four spots converging on the pedestal, wall grazers.
-  scene.add(new THREE.HemisphereLight(0xffe6c0, 0x2a2016, 0.25))
-  const zenith = new THREE.SpotLight(0xfff0d6, 60, 20, 0.28, 0.6)
-  zenith.position.set(0, H + R - 0.5, 0)
-  zenith.target = holder
-  zenith.castShadow = true
-  zenith.userData.dynamicShadow = true // the shell turns under it
-  zenith.shadow.mapSize.set(1024, 1024)
-  scene.add(zenith)
-  const spots: THREE.SpotLight[] = []
-  for (let i = 0; i < 4; i++) {
-    const a = Math.PI / 4 + (i * Math.PI) / 2
-    const s = new THREE.SpotLight(0xffd9a0, 30, 15, 0.32, 0.5)
-    s.position.set(Math.sin(a) * 4.5, H - 0.3, Math.cos(a) * 4.5)
-    s.target = holder
-    spots.push(s)
-    scene.add(s)
-  }
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + Math.PI / 8
-    const l = new THREE.PointLight(0xffd08a, 4, 5, 2)
-    l.position.set(Math.sin(a) * (R - 0.6), 0.4, Math.cos(a) * (R - 0.6))
-    scene.add(l)
-  }
-  const doorSpot = new THREE.SpotLight(0xffe6c0, 25, 10, 0.45, 0.6)
-  doorSpot.position.set(0, H - 0.3, R - 2.5)
-  doorSpot.target.position.set(0, 1.8, R)
-  scene.add(doorSpot, doorSpot.target)
-  const glow = new THREE.PointLight(0xffd9a0, 0, 3, 2) // swells on hover: "click me"
-  glow.position.set(0, TOP + 1.2, 0.8)
-  scene.add(glow)
 
   canvas.addEventListener('pointermove', (e) => {
     mouse.x = e.clientX
@@ -187,18 +61,8 @@ useScene(host, ({ scene, camera, canvas }) => {
     else if (p === 'exit') emit('exit')
   })
 
-  let heat = 0
   return (t, dt) => {
-    camera.position.z += (3.6 - camera.position.z) * Math.min(1, dt * 2)
-    camera.rotation.y += (targetYaw - camera.rotation.y) * Math.min(1, dt * 3)
-    const active = hovered.value === 'piece' || open.value
-    heat += ((active ? 1 : 0) - heat) * Math.min(1, dt * 4)
-    for (const s of spots) s.intensity = 30 + heat * 45
-    zenith.intensity = 60 + 20 * Math.sin(t * 0.8) * 0.5 + heat * 40 // slow solemn breathing
-    glow.intensity = heat * 6
-    holder.rotation.y = Math.sin(t * 0.25) * 0.35 // gentle sway; the shell itself turns in the model
-    holder.scale.setScalar(THREE.MathUtils.lerp(holder.scale.x, active ? 1.78 : 1.7, dt * 6))
-    model.update?.(t, active)
+    update(t, dt, targetYaw, hovered.value === 'piece' || open.value)
   }
 })
 </script>
