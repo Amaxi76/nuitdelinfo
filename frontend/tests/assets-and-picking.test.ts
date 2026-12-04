@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 
+import { loadAsset } from '~/museum/assets'
+import { pickAt } from '~/composables/useScene'
+
 function makeSampleScene() {
   const group = new THREE.Group()
   const singleMat = new THREE.MeshStandardMaterial({ color: 0x336699 })
@@ -17,7 +20,7 @@ function makeSampleScene() {
 const idleClip = new THREE.AnimationClip('Idle', 1, [new THREE.NumberKeyframeTrack('.position[y]', [0, 1], [0, 0.5])])
 const hoverClip = new THREE.AnimationClip('Hover', 1, [new THREE.NumberKeyframeTrack('.rotation[y]', [0, 1], [0, 1])])
 
-vi.mock('three/examples/jsm/loaders/GLTFLoader.js', () => ({
+vi.mock('three/addons/loaders/GLTFLoader.js', () => ({
   GLTFLoader: class {
     setMeshoptDecoder() {
       return this
@@ -28,7 +31,7 @@ vi.mock('three/examples/jsm/loaders/GLTFLoader.js', () => ({
   },
 }))
 
-vi.mock('three/examples/jsm/loaders/FBXLoader.js', () => ({
+vi.mock('three/addons/loaders/FBXLoader.js', () => ({
   FBXLoader: class {
     async loadAsync() {
       const scene = makeSampleScene()
@@ -37,9 +40,6 @@ vi.mock('three/examples/jsm/loaders/FBXLoader.js', () => ({
     }
   },
 }))
-
-import { loadAsset } from '~/museum/assets'
-import { pickAt } from '~/composables/useScene'
 
 describe('External 3D asset loader (assets.ts) & raycast picking (useScene.ts)', () => {
   it('loads, scales, centres, animates, and glows a GLB asset', async () => {

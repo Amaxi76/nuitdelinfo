@@ -12,7 +12,7 @@ import * as BJ from '~/museum/blackjack'
 // Salle 5 — Casino. Fixed viewpoint in the middle of a velvet-and-gold gaming room; chevrons turn between
 // 4 views, clockwise from above as in MuseumRoom: 0 left (the old man's legend), 1 front (blackjack table),
 // 2 right (artefacts showcase), 3 behind (Las Vegas exit door). Clicking the table zooms in to play.
-const props = defineProps<{ room: Room }>()
+defineProps<{ room: Room }>()
 const emit = defineEmits<{ exit: [] }>()
 
 const VIEWS = ['La Légende du Vieil Homme', 'La Grande Table de Blackjack', 'Les Artefacts de la Chance', 'Sortie']
@@ -253,7 +253,10 @@ function onKey(e: KeyboardEvent) {
   }
   if (e.key === 'ArrowLeft') turn(-1)
   else if (e.key === 'ArrowRight') turn(1)
-  else if (e.key === 'ArrowDown') (turn(1), turn(1))
+  else if (e.key === 'ArrowDown') {
+    turn(1)
+    turn(1)
+  }
 }
 const unlockAudio = () => audio.start()
 onMounted(() => {
@@ -523,7 +526,7 @@ const carpetTex = () => {
         g.arc(cx, cy, q * 0.06, 0, Math.PI * 2)
         g.fill()
         g.fillStyle = '#1b0a0d'
-        for (const [dx, dy] of [[0, 0], [q, 0], [0, q], [q, q]]) {
+        for (const [dx, dy] of [[0, 0], [q, 0], [0, q], [q, q]] as const) {
           g.beginPath()
           g.arc(q * i + dx, q * j + dy, q * 0.1, 0, Math.PI * 2)
           g.fill()
@@ -629,7 +632,7 @@ useScene(host, ({ scene, camera, canvas }) => {
 
   // Light: dim fill, then each point of interest gets its own pool of light.
   scene.add(new THREE.HemisphereLight(0xffd9b0, 0x200810, 0.35))
-  for (const [x, z] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) {
+  for (const [x, z] of [[-6, -6], [6, -6], [-6, 6], [6, 6]] as const) {
     const l = new THREE.PointLight(0xff2a40, 6, 6, 2)
     l.position.set(x * 0.95, H - 0.6, z * 0.95)
     scene.add(l)
@@ -1080,7 +1083,10 @@ useScene(host, ({ scene, camera, canvas }) => {
   let bi = 0
   const bulb = (x: number, y: number) => door.add(new THREE.Mesh(bulbGeo, bi++ % 2 ? bulbA : bulbB).translateX(x).translateY(y).translateZ(0.08))
   for (let x = -1.6; x <= 1.61; x += 0.2) bulb(x, 4.15)
-  for (let y = 0.25; y < 4.1; y += 0.2) (bulb(-1.65, y), bulb(1.65, y))
+  for (let y = 0.25; y < 4.1; y += 0.2) {
+    bulb(-1.65, y)
+    bulb(1.65, y)
+  }
   const exitSign = sign('SORTIE', 1.8, 0.5, { fg: '#ff3b4e', glow: LIGHTING.textGlow, font: `700 SIZEpx 'Didot', Georgia, serif` })
   exitSign.position.set(0, 4.62, 0.05)
   door.add(exitSign, box(2.2, 0.03, 0.03, neonRed, 0, 4.92, 0.05), box(2.2, 0.03, 0.03, neonRed, 0, 4.33, 0.05))
@@ -1125,7 +1131,9 @@ useScene(host, ({ scene, camera, canvas }) => {
     audio.start()
     if (playing.value || plaque.value) return
     const p = pickAt<Pick>(e, camera, pickables)
-    if (p === 'table') (view.value === TABLE ? sit() : null)
+    if (p === 'table') {
+      if (view.value === TABLE) sit()
+    }
     else if (p === 'legend') plaque.value = legend
     else if (p === 'artefacts') plaque.value = artefacts
     else if (p === 'vitrine') throwDie()

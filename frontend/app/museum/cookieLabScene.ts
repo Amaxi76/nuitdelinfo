@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Room } from '~/data/rooms'
 import { cookies, cookieModel, type LabCookie } from '~/data/cookies'
 import { box, cyl, hallShell, sign } from '~/museum/architecture'

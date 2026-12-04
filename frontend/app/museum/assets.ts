@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import type { Model } from './models'
 
 // External 3D model for one exhibit. Files live in public/models/<exhibit-id>/; see docs/import-modeles-3d.md.
@@ -22,7 +22,7 @@ const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 
 async function load(src: string): Promise<{ scene: THREE.Object3D; clips: THREE.AnimationClip[] }> {
   if (/\.fbx$/i.test(src)) {
-    const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js') // only fetched if an FBX is used
+    const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js') // only fetched if an FBX is used
     const o = await new FBXLoader().loadAsync(src)
     return { scene: o, clips: o.animations }
   }

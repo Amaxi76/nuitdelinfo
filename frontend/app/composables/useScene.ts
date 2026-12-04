@@ -1,12 +1,12 @@
 import * as THREE from 'three'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
-import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
-import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js'
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { LIGHTING } from '~/museum/lighting'
 
 export interface SceneCtx {
@@ -53,7 +53,7 @@ export function useScene(
     renderer.toneMapping = look.toneMapping ?? LIGHTING.toneMapping
     renderer.toneMappingExposure = look.exposure ?? LIGHTING.exposure
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.type = THREE.PCFShadowMap
     el.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
@@ -82,7 +82,7 @@ export function useScene(
       }
       // Static lights render their shadow map once (scene is built, nothing static moves afterwards).
       // Lights lighting moving things set userData.dynamicShadow to keep updating every frame.
-      if (o instanceof THREE.Light && o.shadow && o.castShadow && !o.userData.dynamicShadow) {
+      if (o instanceof THREE.Light && 'shadow' in o && o.shadow instanceof THREE.LightShadow && o.castShadow && !o.userData.dynamicShadow) {
         o.shadow.autoUpdate = false
         o.shadow.needsUpdate = true
       }

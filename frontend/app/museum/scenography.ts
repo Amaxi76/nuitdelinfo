@@ -55,7 +55,7 @@ export interface Stage {
   height: number
   doorScale: number
   shadows: boolean // exhibit spotlights cast real-time shadows (costly: one shadow pass per light)
-  build: (scene: THREE.Scene, room: Room) => ((t: number) => void) | void
+  build: (scene: THREE.Scene, room: Room) => ((t: number) => void) | undefined
   stand: (kind: StandKind, radius: number, room: Room) => Stand
   fx: (kind: StandKind) => Fx
   plaque?: { style: SignStyle; post: THREE.Material } // name plate in front of each exhibit; omit for none

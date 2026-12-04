@@ -26,6 +26,7 @@ export function paint(text: string, ...codes: string[]): string {
 }
 
 export function stripAnsi(text: string): string {
+  // eslint-disable-next-line no-control-regex -- matching ANSI escapes is the point
   return text.replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, '')
 }
 

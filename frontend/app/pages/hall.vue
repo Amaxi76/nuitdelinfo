@@ -270,9 +270,9 @@ useScene(host, ({ scene, camera, canvas }) => {
       </ul>
       <form class="gb-form" @submit.prevent="submitGuestbook">
         <label for="gb-author" class="sr-only">Votre nom</label>
-        <input id="gb-author" v-model="authorInput" type="text" maxlength="28" placeholder="Votre nom (optionnel)" />
+        <input id="gb-author" v-model="authorInput" type="text" maxlength="28" placeholder="Votre nom (optionnel)" >
         <label for="gb-message" class="sr-only">Votre message</label>
-        <input id="gb-message" v-model="messageInput" type="text" maxlength="160" required placeholder="Votre message dans le livre d'or…" />
+        <input id="gb-message" v-model="messageInput" type="text" maxlength="160" required placeholder="Votre message dans le livre d'or…" >
         <button type="submit" :disabled="submitting">Signer</button>
       </form>
       <ul class="gb-list">

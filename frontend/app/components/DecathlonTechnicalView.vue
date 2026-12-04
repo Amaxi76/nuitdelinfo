@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { DecathlonProduct } from '~~/shared/types/decathlon'
-import type { CartAddPayload } from './DecathlonEverydayView.vue'
+import type { CartAddPayload, DecathlonProduct } from '~~/shared/types/decathlon'
 
 const props = defineProps<{
   product: DecathlonProduct
@@ -240,7 +239,7 @@ function addMainToCart() {
             :src="activeImage()"
             :alt="product.name"
             @error="brokenImages.add(activeImage()!)"
-          />
+          >
           <div v-else class="photo-fallback">🚲 Aperçu vélo indisponible</div>
           <span v-if="product.discountRate && purchaseMode === 'new'" class="promo-badge">
             -{{ product.discountRate }}%
@@ -259,7 +258,7 @@ function addMainToCart() {
             :class="{ active: idx === activeImageIndex }"
             @click="activeImageIndex = idx"
           >
-            <img v-if="!brokenImages.has(img)" :src="img" :alt="`Angle ${idx + 1}`" @error="brokenImages.add(img)" />
+            <img v-if="!brokenImages.has(img)" :src="img" :alt="`Angle ${idx + 1}`" @error="brokenImages.add(img)" >
           </button>
         </div>
 
@@ -392,7 +391,7 @@ function addMainToCart() {
             <label for="decathlon-rider-height">Votre taille :</label>
             <strong class="height-val">{{ riderHeight }} cm</strong>
           </div>
-          <input id="decathlon-rider-height" v-model.number="riderHeight" type="range" min="154" max="202" step="1" />
+          <input id="decathlon-rider-height" v-model.number="riderHeight" type="range" min="154" max="202" step="1" >
           <div class="ticks">
             <span>154 cm (XS)</span><span>173 cm (M)</span><span>188 cm (L)</span><span>200 cm (XL)</span>
           </div>

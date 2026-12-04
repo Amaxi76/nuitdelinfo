@@ -58,13 +58,6 @@ function pointLight(color: number, intensity: number, dist: number, x: number, y
   l.position.set(x, y, z)
   return l
 }
-function spot(color: number, intensity: number, from: THREE.Vector3, to: THREE.Vector3, angle = 0.5) {
-  const s = new THREE.SpotLight(color, intensity, 25, angle, 0.7, 1.5)
-  s.position.copy(from)
-  s.target.position.copy(to)
-  return [s, s.target] as const
-}
-
 // ——— Le Panthéon des Sports: two-tier arcade of an antique stadium, bronze braziers, running track ———
 function sports(name: string): Facade {
   const g = new THREE.Group()
@@ -485,7 +478,6 @@ function casino(_name: string): Facade {
     d.rotation.set(0.2 * s, 0.6 * s, 0.1)
     g.add(d)
   }
-  const [s1, t1] = spot(0xffd9a0, 20, new THREE.Vector3(0, 9.8, 5), new THREE.Vector3(0, 6.5, 0.5), 0.45)
   return {
     group: g,
     door,

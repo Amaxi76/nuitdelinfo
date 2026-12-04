@@ -41,4 +41,25 @@ describe('Car showroom (carShowroomScene.ts)', () => {
     for (let t = 0; t < 2; t += 0.1) s.update(t, 0.1, null, true)
     expect(left).toBe(true)
   })
+
+  it('lets the visitor turn only the car on show, pausing its auto-turn while held', () => {
+    const scene = new THREE.Scene()
+    const s = buildCarShowroomScene(scene, new THREE.PerspectiveCamera(), cars)
+    const car = s.pickables[3]! // holders follow the door, exit sign and TV
+    expect(s.grab(1)).toBe(false) // not on show
+    expect(s.grab(0)).toBe(true)
+    s.update(0, 0, null, false)
+    const before = car.rotation.y
+    s.update(1, 1, null, false) // held: no auto-turn
+    expect(car.rotation.y).toBe(before)
+    s.turn(Math.PI)
+    s.update(1, 0, null, false)
+    expect(car.rotation.y).toBeCloseTo(before + Math.PI)
+    s.grab(null)
+    s.turn(1) // released: ignored
+    s.update(2, 1, null, false)
+    expect(car.rotation.y).toBeCloseTo(before + Math.PI + 0.12) // auto-turn resumes
+    expect(s.show(1, 1)).toBe(true)
+    expect(s.grab(1)).toBe(false) // refused mid-swap
+  })
 })

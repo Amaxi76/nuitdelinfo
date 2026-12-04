@@ -51,7 +51,8 @@ export function normalizeTrackedPath(raw: unknown): string {
   let path = raw.split(/[?#]/)[0] ?? '/'
   if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1)
   if (STATIC_PATHS.has(path)) return path
-  if (TERMINAL_ALIASES[path]) return TERMINAL_ALIASES[path]
+  const alias = TERMINAL_ALIASES[path]
+  if (alias) return alias
   const room = /^\/salles?\/([^/]+)$/.exec(path)
   if (room && findRoom(decode(room[1]!))) return `/salle/${decode(room[1]!)}`
   const exhibit = /^\/(?:oeuvres?|objets?)\/([^/]+)(?:\/(?:aimer|like|vote))?$/.exec(path)

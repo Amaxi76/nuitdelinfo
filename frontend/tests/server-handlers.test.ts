@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAllExhibits } from '../shared/data/rooms'
 import { resetMuseumState } from '../server/utils/museumState'
 
+import stateHandler from '../server/api/museum/state.get'
+import likeHandler from '../server/api/museum/like.post'
+import guestbookHandler from '../server/api/museum/guestbook.post'
+import terminalMiddleware from '../server/middleware/terminal'
+
 interface MockEventState {
   url: string
   method: string
@@ -38,11 +43,6 @@ vi.mock('h3', () => ({
     return stream
   },
 }))
-
-import stateHandler from '../server/api/museum/state.get'
-import likeHandler from '../server/api/museum/like.post'
-import guestbookHandler from '../server/api/museum/guestbook.post'
-import terminalMiddleware from '../server/middleware/terminal'
 
 function createEvent(overrides: Partial<MockEventState> = {}): MockEventState {
   return {

@@ -1,15 +1,5 @@
 <script setup lang="ts">
-import type { DecathlonProduct } from '~~/shared/types/decathlon'
-
-export interface CartAddPayload {
-  id: string
-  name: string
-  brand: string
-  price: number
-  quantity: number
-  meta: string
-  image?: string
-}
+import type { CartAddPayload, DecathlonProduct } from '~~/shared/types/decathlon'
 
 const props = defineProps<{
   product: DecathlonProduct
@@ -198,7 +188,7 @@ function addMainToCart() {
             :src="activeImage()"
             :alt="product.name"
             @error="brokenImages.add(activeImage()!)"
-          />
+          >
           <div v-else class="photo-fallback">🧦 Aperçu indisponible</div>
           <span class="pack-badge">Lot de {{ pairsPerPack }} paires</span>
         </div>
@@ -212,7 +202,7 @@ function addMainToCart() {
             :class="{ active: idx === activeImageIndex }"
             @click="activeImageIndex = idx"
           >
-            <img v-if="!brokenImages.has(img)" :src="img" :alt="`Vue ${idx + 1}`" @error="brokenImages.add(img)" />
+            <img v-if="!brokenImages.has(img)" :src="img" :alt="`Vue ${idx + 1}`" @error="brokenImages.add(img)" >
           </button>
         </div>
       </div>
@@ -301,7 +291,7 @@ function addMainToCart() {
                 Sélectionner {{ recommendedSize.size }}
               </button>
             </div>
-            <input id="decathlon-shoe-size" v-model.number="shoeSizeInput" type="range" min="35" max="46" step="1" />
+            <input id="decathlon-shoe-size" v-model.number="shoeSizeInput" type="range" min="35" max="46" step="1" >
             <div class="slider-scale">
               <span>35</span><span>38</span><span>42</span><span>46</span>
             </div>

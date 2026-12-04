@@ -1,6 +1,7 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
+  modules: ['@nuxt/eslint', 'nitro-cloudflare-dev'],
   devtools: { enabled: true },
 
   // Fade through black between exterior, hall and rooms.
@@ -21,6 +22,4 @@ export default defineNuxtConfig({
       nodeCompat: true
     }
   },
-
-  modules: ["nitro-cloudflare-dev"]
 })

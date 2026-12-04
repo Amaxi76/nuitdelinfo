@@ -46,14 +46,6 @@ function pane(a: P, b: P, w: number, m: THREE.Material) {
   return me
 }
 
-// Side window outline on both flanks (z = ±z).
-function sideGlass(pts: P[], z: number, m: THREE.Material) {
-  const geo = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))))
-  const left = mesh(geo, m, 0, 0, -z - 0.004)
-  left.scale.z = -1 // mirrored so it faces outward
-  return [mesh(geo, m, 0, 0, z + 0.004), left]
-}
-
 const rimTex = (spokes: number) =>
   drawnTex(`rim${spokes}`, 256, (g, s) => {
     g.fillStyle = '#1b1c1f'

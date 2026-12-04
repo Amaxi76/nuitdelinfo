@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { DecathlonCatalogResponse, DecathlonProduct } from '~~/shared/types/decathlon'
-import type { CartAddPayload } from './DecathlonEverydayView.vue'
+import type { CartAddPayload, DecathlonCatalogResponse, DecathlonProduct } from '~~/shared/types/decathlon'
 
 const emit = defineEmits<{ close: [] }>()
 
@@ -173,7 +172,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true))
                 placeholder="Rechercher un vélo gravel, des chaussettes, une marque…"
                 aria-label="Rechercher un article"
                 @input="selectedProduct = null"
-              />
+              >
               <button v-if="search" class="clear-search" type="button" aria-label="Effacer" @click="search = ''">×</button>
             </div>
 
@@ -297,7 +296,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true))
                     :alt="product.name"
                     loading="lazy"
                     @error="onImgError(product.image)"
-                  />
+                  >
                   <div v-else class="img-fallback">
                     <span class="fallback-icon">🏅</span>
                     <span>Image indisponible</span>

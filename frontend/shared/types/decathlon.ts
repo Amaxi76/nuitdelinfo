@@ -105,3 +105,14 @@ export interface DecathlonCatalogResponse {
   sports: string[]
   brands: string[]
 }
+
+// One line of the cart, as the product views emit it.
+export interface CartAddPayload {
+  id: string
+  name: string
+  brand: string
+  price: number
+  quantity: number
+  meta: string
+  image?: string
+}

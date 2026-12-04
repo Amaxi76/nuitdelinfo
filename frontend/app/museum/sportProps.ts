@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { box, cyl, sign } from './architecture'
-import { LIGHTING } from './lighting'
 import { M, drawnTex } from './materials'
 import type { Model } from './models'
 import type { ExitDoor } from './scenography'

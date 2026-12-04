@@ -48,8 +48,10 @@ let state: MuseumStateSnapshot = {
 export function sanitizeField(raw: unknown, maxLen: number): string {
   if (typeof raw !== 'string') return ''
   // Remove ANSI escape sequences and ASCII control chars so user input cannot break terminal layout
+  // eslint-disable-next-line no-control-regex -- matching control characters is the point
   const withoutAnsi = raw.replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, '')
   const cleaned = withoutAnsi
+    // eslint-disable-next-line no-control-regex -- matching control characters is the point
     .replace(/[\u0000-\u001f\u007f]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()

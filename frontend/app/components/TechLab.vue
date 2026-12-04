@@ -108,7 +108,7 @@ useScene(host, ({ scene, camera, canvas }) => {
     <Transition name="split">
       <div v-if="current" class="split" role="dialog" aria-modal="true" :aria-label="current.name" @click.self="selected = null">
         <section class="stage" aria-label="Vue 3D, faire glisser pour pivoter">
-          <TechArtefactViewer :key="current.id" :id="current.id" />
+          <TechArtefactViewer :id="current.id" :key="current.id" />
           <p class="hint">Faire glisser pour pivoter à 360° · molette pour zoomer</p>
         </section>
         <article class="sheet">
