@@ -42,6 +42,13 @@ export interface Stand {
   update?: (t: number) => void
 }
 
+export interface ExitDoor {
+  object: THREE.Object3D
+  open: (done: () => void) => void
+  update: (dt: number) => void
+  carpet?: THREE.Object3D | null
+}
+
 // A room's interior design: shell, decor, lighting, stands, and default presentation.
 export interface Stage {
   size: number // square room side, metres
@@ -52,6 +59,7 @@ export interface Stage {
   stand: (kind: StandKind, radius: number, room: Room) => Stand
   fx: (kind: StandKind) => Fx
   plaque?: { style: SignStyle; post: THREE.Material } // name plate in front of each exhibit; omit for none
+  exitDoor?: (room: Room) => ExitDoor // custom interior exit door; defaults to industrial garage door
 }
 
 // Orientation of exhibit wall w (0 left, 1 front, 2 right) seen from the room centre.

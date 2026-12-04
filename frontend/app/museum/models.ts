@@ -1,10 +1,12 @@
 import * as THREE from 'three'
 import { M, drawnTex } from './materials'
 import { amphibious, delorean, f1, flyingCar, inflatableCar, supra } from './vehicles'
+import { framedPortrait, sportComputerDesk } from './sportProps'
 
 export type ModelKind =
   | 'woodWheel' | 'engine' | 'gearbox' | 'battery'
   | 'discus' | 'halteres' | 'football'
+  | 'portraitMbappe' | 'portraitMarchand' | 'sportComputer'
   | 'smartphone' | 'chip' | 'drone'
   | 'cookie' | 'macarons' | 'chocolateBar'
   | 'roulette' | 'dice' | 'chips'
@@ -474,6 +476,36 @@ function emoji(): Model {
   return { object: g, update: (t) => tears.forEach((d, i) => (d.position.y = 0.6 - ((t * 0.5 + i * 0.5) % 1) * 0.3)) }
 }
 
+function portraitMbappe(): Model {
+  return framedPortrait({
+    key: 'mbappe',
+    imagePath: '/textures/sport/mbappe.jpg',
+    athleteName: 'Kylian Mbappé',
+    sportTag: 'Football · Icône contemporaine',
+    subtitle: 'Champion du monde 2018 · Capitaine des Bleus',
+    cartelLines: ['KYLIAN MBAPPÉ', 'Football · Attaquant international', 'Champion du monde 2018 · N°10'],
+    accentColor: '#3b82f6',
+    bgStart: '#10214a',
+    bgEnd: '#1e3a8a',
+    emblem: 'football',
+  })
+}
+
+function portraitMarchand(): Model {
+  return framedPortrait({
+    key: 'marchand',
+    imagePath: '/textures/sport/marchand.jpg',
+    athleteName: 'Léon Marchand',
+    sportTag: 'Natation · Légende olympique',
+    subtitle: '4 médailles d’or aux JO de Paris 2024',
+    cartelLines: ['LÉON MARCHAND', 'Natation · 4 nages & Papillon', 'Quadruple champion olympique 2024'],
+    accentColor: '#38bdf8',
+    bgStart: '#0c3559',
+    bgEnd: '#0369a1',
+    emblem: 'swimming',
+  })
+}
+
 export const buildModel: Record<ModelKind, () => Model> = {
   woodWheel,
   engine,
@@ -482,6 +514,9 @@ export const buildModel: Record<ModelKind, () => Model> = {
   discus,
   halteres,
   football,
+  portraitMbappe,
+  portraitMarchand,
+  sportComputer: sportComputerDesk,
   smartphone,
   chip,
   drone,

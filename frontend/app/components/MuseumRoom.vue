@@ -24,14 +24,43 @@ const rightView = computed(() => (view.value + 1) % 4)
 
 const hovered = shallowRef<Exhibit | null>(null) // shallow: compared by identity with the raw exhibit in the render loop
 const selected = shallowRef<Exhibit | null>(null)
+const computerZoomed = ref(false)
+const computerModalOpen = ref(false)
 const mouse = reactive({ x: 0, y: 0 })
 const host = ref<HTMLDivElement>()
 
 let targetYaw = 0
 let disposed = false
-onBeforeUnmount(() => (disposed = true))
+let computerOpenTimer: ReturnType<typeof setTimeout> | null = null
+onBeforeUnmount(() => {
+  disposed = true
+  if (computerOpenTimer) clearTimeout(computerOpenTimer)
+})
 let leave = () => emit('exit') // replaced once the door exists: it rolls up first
+
+function openComputer() {
+  if (computerZoomed.value) return
+  selected.value = null
+  hovered.value = null
+  view.value = 1
+  targetYaw = Math.round(targetYaw / (Math.PI * 2)) * Math.PI * 2
+  computerZoomed.value = true
+  computerOpenTimer = setTimeout(() => {
+    if (!disposed && computerZoomed.value) computerModalOpen.value = true
+  }, 340)
+}
+
+function closeComputer() {
+  if (computerOpenTimer) {
+    clearTimeout(computerOpenTimer)
+    computerOpenTimer = null
+  }
+  computerModalOpen.value = false
+  computerZoomed.value = false
+}
+
 function turn(dir: -1 | 1) {
+  if (computerZoomed.value || computerModalOpen.value) return
   view.value = (view.value + dir + 4) % 4
   targetYaw -= dir * (Math.PI / 2) // turning right = clockwise = negative yaw
   hovered.value = null
@@ -39,6 +68,10 @@ function turn(dir: -1 | 1) {
 }
 
 function onKey(e: KeyboardEvent) {
+  if (computerModalOpen.value || computerZoomed.value) {
+    if (e.key === 'Escape') closeComputer()
+    return
+  }
   if (e.key === 'Escape') selected.value = null
   else if (e.key === 'ArrowLeft') turn(-1)
   else if (e.key === 'ArrowRight') turn(1)
@@ -49,27 +82,32 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 useScene(host, ({ scene, camera, canvas }) => {
   const th = props.room.theme
   scene.background = new THREE.Color(0x111111)
+  camera.rotation.order = 'YXZ'
   camera.position.set(0, 1.6, 3.5) // walks in from the door on arrival
   scene.environmentIntensity = LIGHTING.env.room
   const decor = stage.build(scene, props.room) // shell, light, decor of this room's interior design
 
-  // Exit on the +z wall, facing into the room: industrial roll-up door at the end of a red carpet.
-  const garage = garageDoor()
-  const door = garage.object
+  // Exit on the +z wall, facing into the room: stage-specific exit door or default industrial roll-up door.
+  const exitCtrl = stage.exitDoor ? stage.exitDoor(props.room) : garageDoor()
+  const door = exitCtrl.object
   door.scale.setScalar(stage.doorScale)
   door.position.set(0, 0, ROOM / 2 - 0.02)
   door.rotation.y = Math.PI
   door.userData.pick = 'exit'
   scene.add(door)
-  const carpetStart = Math.max(1, ROOM / 2 - 9) // out of the way when looking at the side walls
-  const carpet = redCarpet(ROOM / 2 - carpetStart - 0.6 * stage.doorScale, 1.3 * stage.doorScale)
-  carpet.position.z = carpetStart
-  scene.add(carpet)
-  leave = () => garage.open(() => emit('exit'))
+  if ('carpet' in exitCtrl) {
+    if (exitCtrl.carpet) scene.add(exitCtrl.carpet)
+  } else {
+    const carpetStart = Math.max(1, ROOM / 2 - 9) // out of the way when looking at the side walls
+    const carpet = redCarpet(ROOM / 2 - carpetStart - 0.6 * stage.doorScale, 1.3 * stage.doorScale)
+    carpet.position.z = carpetStart
+    scene.add(carpet)
+  }
+  leave = () => exitCtrl.open(() => emit('exit'))
 
   // Exhibits: each on its own stand in front of its wall. Placement, stand and effects come from
   // exhibit.display, falling back to the stage's defaults (a row of pedestals).
-  type Live = { holder: THREE.Group; model: Model; exhibit: Exhibit; phase: number; fx: Fx; top: number; base: number; show: ReturnType<typeof presentation>; stand: Stand }
+  type Live = { holder: THREE.Group; model: Model; exhibit: Exhibit; phase: number; yaw: number; fx: Fx; top: number; base: number; show: ReturnType<typeof presentation>; stand: Stand }
   const live: Live[] = []
   props.room.walls.forEach((wall, w) => {
     const { yaw, fwd, right } = wallFrame(w)
@@ -95,24 +133,38 @@ useScene(host, ({ scene, camera, canvas }) => {
         scene.add(pl)
       }
 
-      const model: Model = exhibit.model ? buildModel[exhibit.model]() : { object: new THREE.Group() }
+      const builder = exhibit.model ? buildModel[exhibit.model] : undefined
+      if (exhibit.model && typeof builder !== 'function') {
+        console.warn(`[MuseumRoom] Modèle introuvable dans buildModel : "${exhibit.model}" (faites un rechargement complet si le serveur dev tournait déjà)`)
+      }
+      const model: Model = typeof builder === 'function' ? builder() : { object: new THREE.Group() }
       const holder = new THREE.Group().add(model.object)
       const base = d.scale ?? 1
       holder.scale.setScalar(base)
       holder.position.set(pos.x, stand.top + fx.lift, pos.z)
+      holder.rotation.y = yaw
       holder.userData.pick = exhibit
       scene.add(holder)
 
       // Spotlight from the ceiling, just in front of the object, its cone sized to the stand.
       const h = stage.height - 0.1
-      const spot = new THREE.SpotLight(th.light, fx.light, stage.height * 1.8, Math.min(0.75, Math.atan((radius + 0.9) / (h - stand.top))), 0.6)
+      const staticWallExhibit = stand.top === 0 && fx.spin === 0
+      const spotOffset = staticWallExhibit ? radius + 0.85 : radius + 0.25
+      const spot = new THREE.SpotLight(th.light, fx.light, stage.height * 1.9, Math.min(0.75, Math.atan((radius + 0.9) / Math.max(1, h - stand.top))), 0.6)
       spot.castShadow = stage.shadows
-      spot.userData.dynamicShadow = true // the exhibit spins under it
+      spot.userData.dynamicShadow = fx.spin !== 0 // dynamic only if the exhibit moves under it
       spot.shadow.mapSize.set(512, 512)
-      spot.position.set(pos.x - fwd.x * (radius + 0.25), h, pos.z - fwd.z * (radius + 0.25))
-      spot.target = holder
+      spot.position.set(pos.x - fwd.x * spotOffset, h, pos.z - fwd.z * spotOffset)
+      if (staticWallExhibit) {
+        const aim = new THREE.Object3D()
+        aim.position.set(pos.x, 1.75, pos.z)
+        scene.add(aim)
+        spot.target = aim
+      } else {
+        spot.target = holder
+      }
       scene.add(spot)
-      const entry: Live = { holder, model, exhibit, phase: j * 1.7 + w, fx, top: stand.top, base, show, stand }
+      const entry: Live = { holder, model, exhibit, phase: j * 1.7 + w, yaw, fx, top: stand.top, base, show, stand }
       live.push(entry)
       const asset = assets[exhibit.id]
       if (asset)
@@ -138,6 +190,12 @@ useScene(host, ({ scene, camera, canvas }) => {
 
   const pickables = [...arrows.objects, ...live.map((l) => l.holder), door]
   canvas.addEventListener('pointermove', (e) => {
+    if (computerZoomed.value || computerModalOpen.value) {
+      hovered.value = null
+      arrowHover = 0
+      canvas.style.cursor = 'default'
+      return
+    }
     mouse.x = e.clientX
     mouse.y = e.clientY
     const p = pickAt<Exhibit | 'exit' | -1 | 1>(e, camera, pickables)
@@ -146,28 +204,45 @@ useScene(host, ({ scene, camera, canvas }) => {
     canvas.style.cursor = p ? 'pointer' : 'default'
   })
   canvas.addEventListener('click', (e) => {
+    if (computerZoomed.value || computerModalOpen.value) return
     const p = pickAt<Exhibit | 'exit' | -1 | 1>(e, camera, pickables)
     if (p === -1 || p === 1) {
       arrows.press(p)
       turn(p)
     }
     // Use what the tooltip shows: the model may have spun out from under the cursor since the last move.
-    else if (hovered.value) selected.value = hovered.value
-    else if (p === 'exit') leave()
+    else if (hovered.value) {
+      if (hovered.value.action === 'decathlon-computer') openComputer()
+      else selected.value = hovered.value
+    } else if (p && typeof p === 'object') {
+      if (p.action === 'decathlon-computer') openComputer()
+      else selected.value = p
+    } else if (p === 'exit') leave()
     else selected.value = null // click on empty space closes the sheet
   })
 
   return (t, dt) => {
-    camera.position.z += (0 - camera.position.z) * Math.min(1, dt * 2)
+    const camTargetX = 0
+    const camTargetY = computerZoomed.value ? 1.24 : 1.6
+    const camTargetZ = computerZoomed.value ? -1.62 : 0
+    const camTargetPitch = computerZoomed.value ? -0.05 : 0
+    const camSpeed = computerZoomed.value ? 5.5 : 2.6
+
+    camera.position.x += (camTargetX - camera.position.x) * Math.min(1, dt * camSpeed)
+    camera.position.y += (camTargetY - camera.position.y) * Math.min(1, dt * camSpeed)
+    camera.position.z += (camTargetZ - camera.position.z) * Math.min(1, dt * camSpeed)
     camera.rotation.y += (targetYaw - camera.rotation.y) * Math.min(1, dt * 5)
-    garage.update(dt)
+    camera.rotation.x += (camTargetPitch - camera.rotation.x) * Math.min(1, dt * 5)
+
+    for (const a of arrows.objects) a.visible = !computerZoomed.value
+    exitCtrl.update(dt)
     decor?.(t)
     arrows.update(dt, arrowHover)
     for (const l of live) {
       const { fx } = l
-      const active = hovered.value === l.exhibit || selected.value === l.exhibit
-      const lift = fx.lift + fx.float * Math.sin(t * fx.floatSpeed + l.phase)
-      l.holder.rotation.y = t * fx.spin + l.phase
+      const active = hovered.value === l.exhibit || selected.value === l.exhibit || (computerZoomed.value && l.exhibit.action === 'decathlon-computer')
+      const lift = fx.lift + (fx.float ? fx.float * Math.sin(t * fx.floatSpeed + l.phase) : 0)
+      l.holder.rotation.y = fx.spin !== 0 ? t * fx.spin + l.phase : l.yaw
       l.holder.position.y = l.top + lift
       l.holder.scale.setScalar(THREE.MathUtils.lerp(l.holder.scale.x, l.base * (active ? fx.hoverScale : 1), dt * 8))
       l.model.update?.(t, active)
@@ -179,15 +254,15 @@ useScene(host, ({ scene, camera, canvas }) => {
 </script>
 
 <template>
-  <div class="room" :style="{ '--accent': '#' + room.theme.accent.toString(16).padStart(6, '0') }">
+  <div :class="['room', room.stage ?? 'classic']" :style="{ '--accent': '#' + room.theme.accent.toString(16).padStart(6, '0') }">
     <div ref="host" class="canvas" />
 
-    <header class="hud top">
+    <header v-if="!computerModalOpen" class="hud top">
       <h1>{{ room.name }}</h1>
       <p>{{ view === DOOR ? 'Porte de sortie' : `Mur ${view + 1}/3 · ${title(view)}` }}</p>
     </header>
 
-    <footer class="hud bottom">
+    <footer v-if="!computerModalOpen" class="hud bottom">
       <template v-if="view === DOOR">
         <button class="exit" @click="leave()">Retour à la galerie</button>
       </template>
@@ -196,7 +271,7 @@ useScene(host, ({ scene, camera, canvas }) => {
       </template>
     </footer>
 
-    <div v-if="hovered && !selected" class="tooltip" :style="{ left: mouse.x + 16 + 'px', top: mouse.y + 16 + 'px' }">
+    <div v-if="hovered && !selected && !computerZoomed" class="tooltip" :style="{ left: mouse.x + 16 + 'px', top: mouse.y + 16 + 'px' }">
       <strong>{{ hovered.name }}</strong>
       <span>{{ hovered.teaser }}</span>
     </div>
@@ -214,6 +289,10 @@ useScene(host, ({ scene, camera, canvas }) => {
         </div>
       </aside>
     </Transition>
+
+    <Transition name="browser">
+      <DecathlonBrowser v-if="computerModalOpen" @close="closeComputer" />
+    </Transition>
   </div>
 </template>
 
@@ -224,6 +303,8 @@ useScene(host, ({ scene, camera, canvas }) => {
 .top { top: 16px; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 1px 4px #000a; pointer-events: none; }
 .top h1 { margin: 0; font-size: 1.4rem; }
 .top p { margin: 4px 0 0; opacity: 0.9; }
+.room.sportGallery .top { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px); padding: 10px 22px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); text-shadow: none; }
+.room.sportGallery .hint { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px); padding: 8px 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); text-shadow: none; font-size: 0.92rem; }
 button { font: inherit; cursor: pointer; border: none; border-radius: 999px; padding: 10px 18px; background: #000a; color: #fff; backdrop-filter: blur(6px); }
 button:hover, button:focus-visible { background: #000d; outline: 2px solid #fff8; }
 .bottom { bottom: 16px; left: 50%; transform: translateX(-50%); text-align: center; }
@@ -240,5 +321,7 @@ button:hover, button:focus-visible { background: #000d; outline: 2px solid #fff8
 .close { position: absolute; top: 10px; right: 10px; padding: 2px 11px; font-size: 1.3rem; }
 .sheet-enter-active, .sheet-leave-active { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease; }
 .sheet-enter-from, .sheet-leave-to { transform: translate(-50%, 24px); opacity: 0; }
+.browser-enter-active, .browser-leave-active { transition: opacity 0.25s ease, transform 0.25s ease; }
+.browser-enter-from, .browser-leave-to { opacity: 0; transform: scale(0.97); }
 @media (max-width: 600px) { .sheet { bottom: 0; width: 100%; border-radius: 14px 14px 0 0; max-height: 45vh; } }
 </style>

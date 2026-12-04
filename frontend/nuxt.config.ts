@@ -4,4 +4,9 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   // Fade through black between exterior, hall and rooms.
   app: { pageTransition: { name: 'fade', mode: 'out-in' } },
+  nitro: {
+    serverAssets: [
+      { baseName: 'decathlon', dir: './data/decathlon' },
+    ],
+  },
 })

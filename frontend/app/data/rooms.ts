@@ -11,6 +11,7 @@ export interface Exhibit {
   facts: string[]
   model?: ModelKind // built-in model; may be omitted when the exhibit has an external file (data/assets.ts)
   display?: Display // stand, placement, scale and effects; defaults come from the room's stage
+  action?: 'decathlon-computer' // custom interactive action instead of opening the text sheet
 }
 
 export interface Wall {
@@ -45,50 +46,62 @@ export const museumName = "Musée de l'Agora"
 export const rooms: Room[] = [
   {
     id: 'sports',
-    name: 'Le Panthéon des Sports et de la Performance',
-    intro: "Du stade d'Olympie aux terrains modernes : l'effort, le geste et l'équipement de l'athlète.",
+    name: 'Galerie Contemporaine du Sport',
+    intro: "Une galerie lumineuse dédiée aux grandes icônes du sport moderne et à l'équipement des athlètes.",
     facade: 'sports',
-    theme: { wall: 0xd9c9a8, floor: 0x8a3b2a, accent: 0xb07a3a, door: 0x6b4a2a, light: 0xfff0d8 },
+    theme: { wall: 0xf2f2ee, floor: 0xdfc196, accent: 0x3643ba, door: 0x1f2d46, light: 0xfffaf2 },
+    stage: 'sportGallery',
     walls: [
       {
-        title: "L'héritage antique",
+        title: 'Kylian Mbappé',
         exhibits: [
           {
-            id: 'disque',
-            name: 'Disque de lancer',
-            teaser: 'Une épreuve née à Olympie',
+            id: 'portrait-mbappe',
+            name: 'Kylian Mbappé',
+            teaser: 'Icône du football mondial · Cliquer pour la biographie',
             description:
-              "Le lancer du disque faisait partie du pentathlon des Jeux olympiques antiques. Le geste de l'athlète a été immortalisé par le Discobole, statue de bronze du sculpteur Myron, connue aujourd'hui par des copies romaines en marbre.",
-            facts: ['Épreuve du pentathlon antique', 'Discobole de Myron : vers 450 av. J.-C.', 'Disque masculin actuel : 2 kg'],
-            model: 'discus',
+              "Attaquant explosif et capitaine de l'équipe de France, Kylian Mbappé incarne la vitesse et la créativité du football contemporain. Sacré champion du monde à seulement 19 ans en 2018, il a marqué l'histoire des finales de Coupe du monde par un triplé mémorable en 2022.",
+            facts: [
+              'Champion du monde 2018 avec l’équipe de France',
+              'Meilleur buteur de la Coupe du monde 2022 (8 buts, dont un triplé en finale)',
+              'Multiple meilleur buteur de Ligue 1 et capitaine des Bleus',
+            ],
+            model: 'portraitMbappe',
+            display: { stand: 'none', at: [0, 5.95], radius: 1.15, fx: { light: 28 } },
           },
         ],
       },
       {
-        title: "L'élan et la force",
+        title: 'Poste Interactif · Decathlon',
         exhibits: [
           {
-            id: 'halteres',
-            name: 'Haltères de saut',
-            teaser: 'Des poids pour sauter plus loin',
-            description:
-              "Les athlètes grecs du saut en longueur tenaient dans chaque main une haltère de pierre ou de métal. En les balançant vers l'avant pendant l'élan puis vers l'arrière à l'atterrissage, ils gagnaient de la distance.",
-            facts: ['En pierre ou en plomb', 'Utilisées pour le saut en longueur', 'Ont donné leur nom aux haltères de musculation'],
-            model: 'halteres',
+            id: 'ordinateur-decathlon',
+            name: 'Poste informatique',
+            teaser: "Cliquer pour consulter l'ordinateur",
+            description: "Accédez au catalogue sportif Decathlon directement depuis le poste interactif de la galerie.",
+            facts: ['Catalogue chargé dynamiquement depuis les données Decathlon du projet'],
+            model: 'sportComputer',
+            action: 'decathlon-computer',
+            display: { stand: 'none', at: [0, 2.65], radius: 1.0, fx: { light: 24 } },
           },
         ],
       },
       {
-        title: 'Le sport moderne',
+        title: 'Léon Marchand',
         exhibits: [
           {
-            id: 'ballon',
-            name: 'Ballon de football',
-            teaser: '12 pentagones, 20 hexagones',
+            id: 'portrait-marchand',
+            name: 'Léon Marchand',
+            teaser: 'Quadruple champion olympique · Cliquer pour la biographie',
             description:
-              "Le ballon à 32 panneaux noirs et blancs est devenu l'image même du football lors de la Coupe du monde 1970. Son motif, un icosaèdre tronqué, rendait le ballon bien visible sur les téléviseurs en noir et blanc.",
-            facts: ['32 panneaux : 12 pentagones et 20 hexagones', 'Circonférence réglementaire : 68 à 70 cm', 'Le décathlon moderne : 10 épreuves sur 2 jours'],
-            model: 'football',
+              "Prodige de la natation française, Léon Marchand a électrisé les Jeux olympiques de Paris 2024 en remportant quatre titres olympiques individuels (400 m 4 nages, 200 m papillon, 200 m brasse et 200 m 4 nages), accompagnés de quatre records olympiques.",
+            facts: [
+              '4 médailles d’or individuelles aux Jeux olympiques de Paris 2024',
+              'Recordman du monde du 400 m quatre nages (4 min 02 s 50)',
+              'Premier nageur à remporter le 200 m papillon et le 200 m brasse le même soir aux JO',
+            ],
+            model: 'portraitMarchand',
+            display: { stand: 'none', at: [0, 5.95], radius: 1.15, fx: { light: 28 } },
           },
         ],
       },
