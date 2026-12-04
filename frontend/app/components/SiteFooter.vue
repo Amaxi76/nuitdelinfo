@@ -2,10 +2,12 @@
 // Pied de page global : liens légaux + boutons de partage.
 // Les boutons de partage sont de simples liens hypertextes : aucun script, aucune image ni iframe
 // des réseaux sociaux n'est chargé. Le réseau n'est contacté que si le visiteur clique.
+import { museumName } from '~/data/rooms'
+
 const route = useRoute()
 const origin = useRequestURL().origin
 const shareUrl = computed(() => `${origin}${route.path}`)
-const text = "Visitez le Musée de l'Agora, un musée numérique en 3D !"
+const text = `Visitez le ${museumName}, un musée numérique en 3D !`
 
 const networks = computed(() => {
   const u = encodeURIComponent(shareUrl.value)
@@ -22,7 +24,7 @@ const networks = computed(() => {
 
 const canNativeShare = ref(false)
 onMounted(() => { canNativeShare.value = typeof navigator.share === 'function' })
-const nativeShare = () => navigator.share({ title: "Musée de l'Agora", text, url: shareUrl.value }).catch(() => {})
+const nativeShare = () => navigator.share({ title: museumName, text, url: shareUrl.value }).catch(() => {})
 </script>
 
 <template>

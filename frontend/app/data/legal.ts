@@ -1,8 +1,10 @@
+import { museumName } from '../../shared/data/rooms'
+
 // Informations légales centralisées : modifier ici met à jour les mentions légales,
 // la politique de confidentialité et le pied de page.
 
 export const legal = {
-  siteName: "Musée de l'Agora",
+  siteName: museumName,
   lastUpdate: '4 décembre 2026',
   /** Date de fin d'évaluation du défi, utilisée comme borne des durées de conservation. */
   evaluationEnd: '11 décembre 2026',

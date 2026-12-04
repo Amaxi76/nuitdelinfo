@@ -25,7 +25,7 @@ export interface TerminalResponse {
 }
 
 const SKIP_PREFIXES = ['/api/', '/_nuxt/', '/__nuxt', '/models/', '/textures/', '/memes/', '/favicon.ico', '/robots.txt']
-const STATIC_EXT_PATTERN = /\.(js|mjs|css|map|png|jpg|jpeg|webp|gif|svg|ico|glb|gltf|fbx|hdr|woff2?|json|mp3|wav|ogg|txt)$/i
+const STATIC_EXT_PATTERN = /\.(js|mjs|css|map|png|jpg|jpeg|webp|gif|svg|ico|glb|gltf|fbx|hdr|woff2?|json|mp3|wav|ogg|txt|pdf)$/i
 
 export function shouldInterceptPath(pathname: string): boolean {
   if (SKIP_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return false

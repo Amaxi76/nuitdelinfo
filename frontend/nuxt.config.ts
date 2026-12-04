@@ -6,7 +6,7 @@ export default defineNuxtConfig({
   // Fade through black between exterior, hall and rooms.
   app: {
     pageTransition: { name: 'fade', mode: 'out-in' },
-    head: { htmlAttrs: { lang: 'fr' }, title: "Musée de l'Agora" },
+    head: { htmlAttrs: { lang: 'fr' }, title: 'Nexus Museum' },
   },
 
   nitro: {

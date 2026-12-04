@@ -18,6 +18,7 @@ useHead({ title: () => `${props.title} · ${legal.siteName}` })
         <NuxtLink to="/mentions-legales">Mentions légales</NuxtLink>
         <NuxtLink to="/politique-confidentialite">Politique de confidentialité</NuxtLink>
         <NuxtLink to="/stats">Statistiques publiques</NuxtLink>
+        <a href="/conformite-portail-de-cookies.pdf" target="_blank" rel="noopener">Dossier de conformité (PDF)</a>
       </nav>
     </article>
   </div>

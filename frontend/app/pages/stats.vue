@@ -78,6 +78,7 @@ onBeforeUnmount(() => clearInterval(timer))
         <li>La mesure ne lit ni n'écrit rien sur votre appareil (aucun cookie ni stockage local), sans empreinte ni adresse IP : la mesure est exemptée de consentement.</li>
         <li>Conservation : jusqu'au {{ legal.evaluationEnd }} (fin d'évaluation du défi), purge automatique au-delà de {{ Math.round(data.retentionDays / 30.4) }} mois.</li>
         <li>Données brutes : <a href="/api/stats" target="_blank" rel="noopener">/api/stats</a> (JSON). Détails dans la <NuxtLink to="/politique-confidentialite">politique de confidentialité</NuxtLink>.</li>
+        <li>Dossier de conformité remis au jury (registre des traitements, justification des choix) : <a href="/conformite-portail-de-cookies.pdf" target="_blank" rel="noopener">conformite-portail-de-cookies.pdf</a>.</li>
       </ul>
     </template>
     <p v-else class="muted">Chargement…</p>
