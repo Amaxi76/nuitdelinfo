@@ -22,7 +22,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'lcov'],
       reportsDirectory: resolve(frontendDir, 'coverage'),
-      include: ['frontend/app/**/*.ts'],
+      include: ['frontend/app/**/*.ts', 'frontend/shared/**/*.ts', 'frontend/server/**/*.ts'],
     },
   },
 })
