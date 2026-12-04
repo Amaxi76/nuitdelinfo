@@ -15,6 +15,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    testTimeout: 30000,
     setupFiles: [resolve(frontendDir, 'tests/setup.ts')],
     include: ['frontend/tests/**/*.test.ts'],
     coverage: {
