@@ -286,12 +286,13 @@
             "id": "delorean",
             "name": "DeLorean DMC-12",
             "teaser": "La machine à remonter le temps la plus célèbre du cinéma",
-            "description": "Carrosserie en acier inoxydable brossé, portes papillon, ligne en coin dessinée par Giugiaro : la DMC-12 n'a été produite que deux ans, mais le film « Retour vers le futur » (1985) en a fait une légende. Approchez-vous : les portes se lèvent et le convecteur temporel s'éveille.",
+            "description": "Carrosserie en acier inoxydable brossé, portes papillon, ligne en coin dessinée par Giugiaro : la DMC-12 n'a été produite que deux ans, mais le film « Retour vers le futur » (1985) en a fait une légende.",
             "facts": [
               "Produite de 1981 à 1983, environ 9 000 exemplaires",
               "Panneaux de carrosserie en inox brossé, jamais peints",
               "Portes papillon articulées au toit",
-              "Dans le film : 88 mph et 1,21 gigawatt pour voyager dans le temps"
+              "Dans le film : 88 mph et 1,21 gigawatt pour voyager dans le temps",
+              "Modèle 3D : Ddiaz Design (Sketchfab), licence CC BY-NC-SA 4.0"
             ],
             "model": "delorean",
             "display": {
@@ -416,69 +417,17 @@
   },
   {
     "id": "gourmandise",
-    "name": "La Galerie des Arts Sucrés et de la Gourmandise",
-    "intro": "Cookies, macarons et chocolat : petite histoire des grandes douceurs.",
+    "name": "Le Laboratoire des Cookies",
+    "intro": "Usine à biscuits et laboratoire numérique : cinq cookies en lévitation, et leurs secrets gravés au dos.",
     "facade": "cookie",
     "theme": {
-      "wall": 15852232,
-      "floor": 7029801,
+      "wall": 14928288,
+      "floor": 4860439,
       "accent": 13141818,
-      "door": 4860954,
-      "light": 16770242
+      "door": 3874834,
+      "light": 16769720
     },
-    "walls": [
-      {
-        "title": "Le cookie",
-        "exhibits": [
-          {
-            "id": "cookie",
-            "name": "Cookie aux pépites de chocolat",
-            "teaser": "Né dans une auberge du Massachusetts",
-            "description": "Le cookie aux pépites de chocolat est attribué à Ruth Wakefield, qui tenait l'auberge Toll House à Whitman, dans le Massachusetts, à la fin des années 1930. Le mot « cookie » vient du néerlandais koekje, « petit gâteau ».",
-            "facts": [
-              "Créé vers 1938 par Ruth Wakefield",
-              "Du néerlandais koekje : petit gâteau",
-              "Pâte : beurre, sucre, farine, œufs, chocolat"
-            ],
-            "model": "cookie"
-          }
-        ]
-      },
-      {
-        "title": "La pâtisserie française",
-        "exhibits": [
-          {
-            "id": "macarons",
-            "name": "Macarons parisiens",
-            "teaser": "Deux coques et une ganache",
-            "description": "Le macaron parisien assemble deux coques d'amande, de sucre et de blanc d'œuf autour d'une garniture. Cette version « garnie » s'est popularisée à Paris au début du XXe siècle.",
-            "facts": [
-              "Coques : poudre d’amande, sucre, blancs d’œufs",
-              "Version garnie : début du XXe siècle",
-              "La collerette à la base s’appelle le « pied »"
-            ],
-            "model": "macarons"
-          }
-        ]
-      },
-      {
-        "title": "Le chocolat",
-        "exhibits": [
-          {
-            "id": "tablette",
-            "name": "Tablette de chocolat",
-            "teaser": "Du breuvage maya à la tablette",
-            "description": "Le cacao était consommé en boisson en Mésoamérique bien avant l'arrivée des Européens. La première tablette de chocolat à croquer est produite en Angleterre en 1847 ; le conchage, inventé par Rodolphe Lindt en 1879, rend le chocolat fondant.",
-            "facts": [
-              "Cacao bu en Mésoamérique depuis plus de 3 000 ans",
-              "Première tablette : Fry & Sons, 1847",
-              "Conchage : Rodolphe Lindt, 1879"
-            ],
-            "model": "chocolateBar"
-          }
-        ]
-      }
-    ]
+    "cookieLab": true
   },
   {
     "id": "jeux",
@@ -549,73 +498,20 @@
   {
     "id": "commodites",
     "name": "Le Musée des Commodités et de l'Hygiène",
-    "intro": "Une visite très sérieuse (ou presque) de l’histoire des toilettes et de la propreté.",
+    "intro": "Une rotonde de marbre et d’or consacrée à un chef-d’œuvre : les toilettes au coquillage.",
     "facade": "toilets",
     "theme": {
-      "wall": 15659506,
-      "floor": 3099228,
-      "accent": 3108771,
-      "door": 2507866,
-      "light": 15923455
-    },
-    "walls": [
-      {
-        "title": "La chasse d’eau",
-        "exhibits": [
-          {
-            "id": "toilette",
-            "name": "Cuvette à chasse d’eau",
-            "teaser": "Une invention de la Renaissance",
-            "description": "En 1596, John Harington conçoit une chasse d'eau pour la reine Élisabeth Ire. En 1775, Alexander Cumming brevette le siphon en S, dont l'eau stagnante bloque les odeurs : le principe est toujours utilisé.",
-            "facts": [
-              "John Harington, 1596",
-              "Siphon en S : Alexander Cumming, 1775",
-              "Journée mondiale des toilettes : 19 novembre"
-            ],
-            "model": "toilet"
-          }
-        ]
-      },
-      {
-        "title": "Le papier",
-        "exhibits": [
-          {
-            "id": "rouleau",
-            "name": "Rouleau de papier toilette",
-            "teaser": "Un luxe devenu indispensable",
-            "description": "L'usage du papier aux toilettes est mentionné en Chine dès le VIe siècle. Le papier toilette commercial apparaît aux États-Unis en 1857, et les rouleaux perforés se répandent à la fin du XIXe siècle.",
-            "facts": [
-              "Premier usage documenté : Chine, VIe siècle",
-              "Papier commercial : Joseph Gayetty, 1857",
-              "Rouleaux perforés : fin du XIXe siècle"
-            ],
-            "model": "paperRoll"
-          }
-        ]
-      },
-      {
-        "title": "Le lavage des mains",
-        "exhibits": [
-          {
-            "id": "robinet",
-            "name": "Robinet en laiton",
-            "teaser": "Le geste qui sauve",
-            "description": "En 1847, le médecin Ignace Semmelweis montre à Vienne que le lavage des mains réduit fortement les décès dans les maternités. L'eau courante au robinet a fait de ce geste une habitude quotidienne.",
-            "facts": [
-              "Ignace Semmelweis, 1847",
-              "Lavage recommandé : au moins 20 secondes",
-              "Le laiton limite naturellement les microbes"
-            ],
-            "model": "faucet"
-          }
-        ]
-      }
-    ]
+      "wall": 15986406,
+      "floor": 1841688,
+      "accent": 13938487,
+      "door": 1709072,
+      "light": 16770752
+    }
   },
   {
     "id": "memes",
     "name": "Le Musée de la Culture Internet et des Mèmes",
-    "intro": "Modems, curseurs et émojis : les objets et les idées qui sont devenus viraux.",
+    "intro": "Une borne d’arcade géante et dix cartes collector : les mèmes qui ont fait Internet.",
     "facade": "memes",
     "theme": {
       "wall": 2302010,
@@ -624,58 +520,6 @@
       "door": 1709862,
       "light": 15919359
     },
-    "walls": [
-      {
-        "title": "Aux origines",
-        "exhibits": [
-          {
-            "id": "curseur",
-            "name": "Le curseur de souris",
-            "teaser": "La flèche qui pointe le Web",
-            "description": "La souris et son curseur sont présentés au public par Douglas Engelbart en 1968. Le mot « mème », lui, est inventé en 1976 par Richard Dawkins pour désigner une idée qui se propage d'esprit en esprit.",
-            "facts": [
-              "Souris présentée par Douglas Engelbart, 1968",
-              "« Mème » : Richard Dawkins, 1976",
-              "Du grec mimêma, « imitation »"
-            ],
-            "model": "cursor"
-          }
-        ]
-      },
-      {
-        "title": "Le bruit du modem",
-        "exhibits": [
-          {
-            "id": "modem",
-            "name": "Modem 56k",
-            "teaser": "Le chant de la connexion",
-            "description": "Avant le haut débit, on se connectait par la ligne téléphonique. Le modem « chantait » pour négocier la liaison, et une page lourde pouvait mettre de longues secondes à s'afficher : de quoi rendre virales les images légères et drôles.",
-            "facts": [
-              "Débit maximal : 56 kbit/s",
-              "Norme V.90 : 1998",
-              "Connexion et téléphone ne pouvaient fonctionner ensemble"
-            ],
-            "model": "modem"
-          }
-        ]
-      },
-      {
-        "title": "Les émojis",
-        "exhibits": [
-          {
-            "id": "emoji",
-            "name": "Émoji « larmes de joie »",
-            "teaser": "Le mot de l’année 2015",
-            "description": "Les premiers émojis largement diffusés sont dessinés en 1999 par Shigetaka Kurita pour l'opérateur japonais NTT Docomo : 176 pictogrammes de 12 × 12 pixels. En 2015, l'émoji « larmes de joie » est désigné mot de l'année par les dictionnaires Oxford.",
-            "facts": [
-              "Shigetaka Kurita, 1999 : 176 émojis",
-              "Grille de 12 × 12 pixels",
-              "Mot de l’année Oxford 2015"
-            ],
-            "model": "emoji"
-          }
-        ]
-      }
-    ]
+    "arcade": true
   }
 ]

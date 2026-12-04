@@ -9,6 +9,7 @@ export type ModelKind =
   | 'toilet' | 'paperRoll' | 'faucet'
   | 'cursor' | 'modem' | 'emoji'
   | 'supra' | 'delorean' | 'f1' | 'amphibious' | 'flyingCar' | 'inflatableCar'
+  | 'labCookie' | 'shellToilet'
 
 export type FacadeKind = 'sports' | 'tech' | 'automobile' | 'cookie' | 'casino' | 'toilets' | 'memes'
 export type StageKind = 'classic' | 'showroom'
@@ -64,7 +65,9 @@ export interface Room {
   facade: FacadeKind
   theme: Theme
   stage?: StageKind
-  walls: [left: Wall, front: Wall, right: Wall]
+  walls?: [left: Wall, front: Wall, right: Wall]
+  arcade?: boolean
+  cookieLab?: boolean
 }
 
 export interface ExhibitRef {
@@ -84,6 +87,7 @@ export function findRoom(id: string): Room | undefined {
 export function getAllExhibits(): ExhibitRef[] {
   const list: ExhibitRef[] = []
   for (const room of rooms) {
+    if (!room.walls) continue
     room.walls.forEach((wall, wallIndex) => {
       for (const exhibit of wall.exhibits) {
         list.push({ room, wall, wallIndex, exhibit })

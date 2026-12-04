@@ -37,7 +37,9 @@ const host = ref<HTMLDivElement>()
 let targetYaw = 0
 let disposed = false
 let leaving = -1 // time since the portal was entered; −1 = not leaving
-onBeforeUnmount(() => (disposed = true))
+onBeforeUnmount(() => {
+  disposed = true
+})
 function turn(dir: -1 | 1) {
   view.value = (view.value + dir + 4) % 4
   targetYaw -= dir * (Math.PI / 2) // turning right = clockwise = negative yaw
