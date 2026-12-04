@@ -24,13 +24,21 @@ export interface TerminalResponse {
   delayMs?: number
 }
 
-const SKIP_PREFIXES = ['/api/', '/_nuxt/', '/__nuxt', '/models/', '/favicon.ico', '/robots.txt']
-const STATIC_EXT_PATTERN = /\.(js|mjs|css|map|png|jpg|jpeg|webp|svg|ico|glb|gltf|fbx|hdr|woff2?|json)$/i
+const SKIP_PREFIXES = ['/api/', '/_nuxt/', '/__nuxt', '/models/', '/textures/', '/memes/', '/favicon.ico', '/robots.txt']
+const STATIC_EXT_PATTERN = /\.(js|mjs|css|map|png|jpg|jpeg|webp|gif|svg|ico|glb|gltf|fbx|hdr|woff2?|json|mp3|wav|ogg|txt)$/i
 
 export function shouldInterceptPath(pathname: string): boolean {
   if (SKIP_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return false
   if (STATIC_EXT_PATTERN.test(pathname)) return false
   return true
+}
+
+function safeDecodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
 }
 
 function normalizePath(rawPath: string): string {
@@ -110,17 +118,17 @@ export function routeTerminalRequest(req: TerminalRequest): TerminalResponse {
 
   const roomMatch = /^\/salles?\/([^/]+)$/.exec(path)
   if (roomMatch) {
-    return renderRoom(req.baseUrl, decodeURIComponent(roomMatch[1]!), state)
+    return renderRoom(req.baseUrl, safeDecodeSegment(roomMatch[1]!), state)
   }
 
   const likeMatch = /^\/(?:oeuvres?|objets?)\/([^/]+)\/(?:aimer|like|vote)$/.exec(path)
   if (likeMatch) {
-    return handleLikeAction(req.baseUrl, decodeURIComponent(likeMatch[1]!))
+    return handleLikeAction(req.baseUrl, safeDecodeSegment(likeMatch[1]!))
   }
 
   const exhibitMatch = /^\/(?:oeuvres?|objets?)\/([^/]+)$/.exec(path)
   if (exhibitMatch) {
-    const id = decodeURIComponent(exhibitMatch[1]!)
+    const id = safeDecodeSegment(exhibitMatch[1]!)
     if (method === 'POST') {
       return handleLikeAction(req.baseUrl, id)
     }

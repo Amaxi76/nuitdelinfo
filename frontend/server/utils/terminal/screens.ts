@@ -22,19 +22,71 @@ import {
   boxParagraph,
   boxTop,
   centerText,
+  formatShellCommand,
   INNER,
   padRight,
   paint,
   progressBar,
   truncate,
+  visibleWidth,
   wrapText,
 } from './ansi'
 import { renderTempleLines, renderThemeArt, THEME_VISUALS } from './art'
 
-function cmdLine(label: string, cmd: string, borderColor: string = ANSI.gold): string {
-  const left = paint(`▸ ${padRight(truncate(label, 18), 18)}`, ANSI.bold, ANSI.amber)
-  const right = paint(truncate(cmd, INNER - 21), ANSI.cyan)
-  return boxLine(`${left} ${right}`, borderColor)
+interface CommandItem {
+  icon?: string
+  label: string
+  cmd: string
+  labelColor?: string
+  cmdColor?: string
+}
+
+function renderCommandGroup(items: CommandItem[], borderColor: string = ANSI.gold): string[] {
+  const labelWidth = Math.max(0, ...items.map((item) => visibleWidth(item.label)))
+  const canFitSingleLine = items.every((item) => {
+    const icon = item.icon ?? '▸'
+    return visibleWidth(icon) + 1 + labelWidth + 1 + visibleWidth(item.cmd) <= INNER
+  })
+
+  const out: string[] = []
+  if (canFitSingleLine) {
+    for (const item of items) {
+      const icon = item.icon ?? '▸'
+      const left = paint(`${icon} ${padRight(item.label, labelWidth)}`, ANSI.bold, item.labelColor ?? ANSI.amber)
+      const right = paint(item.cmd, item.cmdColor ?? ANSI.cyan)
+      out.push(boxLine(`${left} ${right}`, borderColor))
+    }
+    return out
+  }
+
+  for (const item of items) {
+    const icon = item.icon ?? '▸'
+    const maxLabelWidth = Math.max(1, INNER - visibleWidth(icon) - 1)
+    out.push(boxLine(paint(`${icon} ${truncate(item.label, maxLabelWidth)}`, ANSI.bold, item.labelColor ?? ANSI.amber), borderColor))
+    for (const cmdPart of formatShellCommand(item.cmd, INNER, '  ')) {
+      out.push(boxLine(paint(cmdPart, item.cmdColor ?? ANSI.cyan), borderColor))
+    }
+  }
+  return out
+}
+
+function renderInlineLinks(parts: string[], borderColor: string, textColor: string = ANSI.slate): string[] {
+  const sep = '  ·  '
+  const lines: string[] = []
+  let current = ''
+  for (const part of parts) {
+    const prefix = lines.length === 0 && current.length === 0 ? '▸ ' : '  '
+    if (current.length === 0) {
+      current = `${prefix}${part}`
+    } else if (visibleWidth(current) + sep.length + visibleWidth(part) <= INNER) {
+      current = `${current}${sep}${part}`
+    } else {
+      lines.push(current)
+      current = `  ${part}`
+    }
+  }
+  if (current.length > 0) lines.push(current)
+  return lines.map((line) => boxLine(paint(line, textColor), borderColor))
 }
 
 export function renderHome(baseUrl: string, state: MuseumStateSnapshot): string {
@@ -71,18 +123,34 @@ export function renderHome(baseUrl: string, state: MuseumStateSnapshot): string 
       ANSI.gold,
     ),
     boxDivider('COMMANDES DISPONIBLES', ANSI.gold),
-    cmdLine('Grand Hall', `curl -sL ${baseUrl}/hall`),
-    cmdLine('Salle thématique', `curl -sL ${baseUrl}/salle/automobile`),
-    cmdLine('Fiche d\'œuvre', `curl -sL ${baseUrl}/oeuvre/delorean`),
-    cmdLine('Palmarès & Livre', `curl -sL ${baseUrl}/livre-dor`),
-    cmdLine('Visite animée', `curl -sL ${baseUrl}/visite`),
-    boxDivider('INTERACTIONS EN DIRECT (TERMINAL + WEB)', ANSI.gold),
-    boxLine(
-      paint(truncate(`♥ curl -X POST ${baseUrl}/oeuvre/delorean/aimer`, INNER), ANSI.green),
+    ...renderCommandGroup(
+      [
+        { label: 'Grand Hall', cmd: `curl -sL ${baseUrl}/hall` },
+        { label: 'Salle thématique', cmd: `curl -sL ${baseUrl}/salle/automobile` },
+        { label: "Fiche d'œuvre", cmd: `curl -sL ${baseUrl}/oeuvre/delorean` },
+        { label: 'Palmarès & Livre', cmd: `curl -sL ${baseUrl}/livre-dor` },
+        { label: 'Visite animée', cmd: `curl -sL ${baseUrl}/visite` },
+      ],
       ANSI.gold,
     ),
-    boxLine(
-      paint(truncate(`✎ curl -d "nom=Jury&message=Bravo" ${baseUrl}/livre-dor`, INNER), ANSI.green),
+    boxDivider('INTERACTIONS EN DIRECT (TERMINAL + WEB)', ANSI.gold),
+    ...renderCommandGroup(
+      [
+        {
+          icon: '♥',
+          label: 'Coup de cœur',
+          cmd: `curl -X POST ${baseUrl}/oeuvre/delorean/aimer`,
+          labelColor: ANSI.red,
+          cmdColor: ANSI.green,
+        },
+        {
+          icon: '✎',
+          label: "Signer le livre d'or",
+          cmd: `curl -d "nom=Jury&message=Bravo" ${baseUrl}/livre-dor`,
+          labelColor: ANSI.green,
+          cmdColor: ANSI.green,
+        },
+      ],
       ANSI.gold,
     ),
     boxLine(
@@ -127,8 +195,27 @@ export function renderHall(baseUrl: string, state: MuseumStateSnapshot): string 
 
   lines.push(
     boxDivider('ENTRER DANS UNE SALLE', ANSI.gold),
-    boxLine(paint(`▸ curl -sL ${baseUrl}/salle/<id>   (ex: sports, automobile, cookie, memes)`, ANSI.cyan), ANSI.gold),
-    boxLine(paint(`▸ curl -sL ${baseUrl}/livre-dor    (palmarès & signatures)  |  / (accueil)`, ANSI.slate), ANSI.gold),
+    ...renderCommandGroup(
+      [
+        {
+          label: 'Salle (ex: sports, automobile, gourmandise, memes)',
+          cmd: `curl -sL ${baseUrl}/salle/<id>`,
+          cmdColor: ANSI.cyan,
+        },
+        {
+          label: "Palmarès & Livre d'or",
+          cmd: `curl -sL ${baseUrl}/livre-dor`,
+          cmdColor: ANSI.green,
+        },
+        {
+          label: 'Accueil',
+          cmd: `curl -sL ${baseUrl}/`,
+          labelColor: ANSI.slate,
+          cmdColor: ANSI.slate,
+        },
+      ],
+      ANSI.gold,
+    ),
     boxBottom(ANSI.gold),
   )
 
@@ -180,18 +267,35 @@ export function renderRoom(baseUrl: string, roomId: string, state: MuseumStateSn
   const sampleId = roomWalls[0]?.exhibits[0]?.id
   lines.push(boxDivider('NAVIGATION & ACTIONS', color))
   if (sampleId) {
-    lines.push(boxLine(paint(`▸ Fiche œuvre : curl -sL ${baseUrl}/oeuvre/${sampleId}`, ANSI.cyan), color))
-    lines.push(boxLine(paint(`▸ Voter ♥     : curl -sLX POST ${baseUrl}/oeuvre/${sampleId}/aimer`, ANSI.green), color))
+    lines.push(
+      ...renderCommandGroup(
+        [
+          { label: 'Fiche œuvre', cmd: `curl -sL ${baseUrl}/oeuvre/${sampleId}`, labelColor: color, cmdColor: ANSI.cyan },
+          {
+            icon: '♥',
+            label: 'Coup de cœur',
+            cmd: `curl -X POST ${baseUrl}/oeuvre/${sampleId}/aimer`,
+            labelColor: ANSI.red,
+            cmdColor: ANSI.green,
+          },
+        ],
+        color,
+      ),
+    )
   } else {
-    lines.push(boxLine(paint(`▸ Ouvrir en 3D : ${baseUrl}/salle/${room.id}`, ANSI.cyan), color))
-    lines.push(boxLine(paint(`▸ Livre d'or   : curl -sL ${baseUrl}/livre-dor`, ANSI.green), color))
+    lines.push(
+      ...renderCommandGroup(
+        [
+          { label: 'Ouvrir en 3D', cmd: `${baseUrl}/salle/${room.id}`, labelColor: color, cmdColor: ANSI.cyan },
+          { label: "Livre d'or", cmd: `curl -sL ${baseUrl}/livre-dor`, labelColor: color, cmdColor: ANSI.green },
+        ],
+        color,
+      ),
+    )
   }
   lines.push(
-    boxLine(
-      paint(
-        `▸ Précédente: /salle/${prevRoom.id}  |  Suivante: /salle/${nextRoom.id}  |  Hall: /hall`,
-        ANSI.slate,
-      ),
+    ...renderInlineLinks(
+      [`Préc. /salle/${prevRoom.id}`, `Suiv. /salle/${nextRoom.id}`, 'Hall /hall'],
       color,
     ),
     boxBottom(color),
@@ -253,10 +357,26 @@ export function renderExhibit(
 
   lines.push(
     boxDivider('INTERAGIR & CONTINUER', color),
-    boxLine(paint(`▸ Coup de cœur : curl -sLX POST ${baseUrl}/oeuvre/${exhibit.id}/aimer`, ANSI.green), color),
-    boxLine(paint(`▸ Retour salle : curl -sL ${baseUrl}/salle/${room.id}`, ANSI.cyan), color),
-    boxLine(
-      paint(`▸ Précédente: /oeuvre/${prev.exhibit.id}  |  Suivante: /oeuvre/${next.exhibit.id}`, ANSI.slate),
+    ...renderCommandGroup(
+      [
+        {
+          icon: '♥',
+          label: 'Coup de cœur',
+          cmd: `curl -X POST ${baseUrl}/oeuvre/${exhibit.id}/aimer`,
+          labelColor: ANSI.red,
+          cmdColor: ANSI.green,
+        },
+        {
+          label: 'Retour salle',
+          cmd: `curl -sL ${baseUrl}/salle/${room.id}`,
+          labelColor: color,
+          cmdColor: ANSI.cyan,
+        },
+      ],
+      color,
+    ),
+    ...renderInlineLinks(
+      [`Préc. /oeuvre/${prev.exhibit.id}`, `Suiv. /oeuvre/${next.exhibit.id}`],
       color,
     ),
     boxBottom(color),
@@ -303,8 +423,30 @@ export function renderGuestbook(baseUrl: string, state: MuseumStateSnapshot, fla
 
   lines.push(
     boxDivider('SIGNER LE LIVRE D\'OR (SYNCHRONISE AVEC LE SITE WEB)', ANSI.gold),
-    boxLine(paint(truncate(`curl -sL -d "nom=Ada&message=Superbe!" ${baseUrl}/livre-dor`, INNER), ANSI.green), ANSI.gold),
-    boxLine(paint(`▸ Retour au hall : curl -sL ${baseUrl}/hall  |  Accueil : /`, ANSI.slate), ANSI.gold),
+    ...renderCommandGroup(
+      [
+        {
+          icon: '✎',
+          label: 'Signer',
+          cmd: `curl -d "nom=Ada&message=Superbe!" ${baseUrl}/livre-dor`,
+          labelColor: ANSI.green,
+          cmdColor: ANSI.green,
+        },
+        {
+          label: 'Retour au hall',
+          cmd: `curl -sL ${baseUrl}/hall`,
+          labelColor: ANSI.slate,
+          cmdColor: ANSI.cyan,
+        },
+        {
+          label: 'Accueil',
+          cmd: `curl -sL ${baseUrl}/`,
+          labelColor: ANSI.slate,
+          cmdColor: ANSI.slate,
+        },
+      ],
+      ANSI.gold,
+    ),
     boxBottom(ANSI.gold),
   )
 
@@ -317,10 +459,15 @@ export function renderNotFound(baseUrl: string, missingPath: string): string {
     boxEmpty(ANSI.red),
     ...boxParagraph(`Le chemin "${truncate(missingPath, 48)}" ne correspond à aucune galerie ni œuvre du ${museumName}.`, ANSI.red),
     boxDivider('CHEMINS VALIDES', ANSI.red),
-    boxLine(paint(`▸ Accueil     : curl -sL ${baseUrl}/`, ANSI.cyan), ANSI.red),
-    boxLine(paint(`▸ Grand Hall  : curl -sL ${baseUrl}/hall`, ANSI.cyan), ANSI.red),
-    boxLine(paint(`▸ Salles      : ${rooms.map((r) => r.id).join(', ')}`, ANSI.cream), ANSI.red),
-    boxLine(paint(`▸ Livre d'or  : curl -sL ${baseUrl}/livre-dor`, ANSI.cyan), ANSI.red),
+    ...renderCommandGroup(
+      [
+        { label: 'Accueil', cmd: `curl -sL ${baseUrl}/`, labelColor: ANSI.amber, cmdColor: ANSI.cyan },
+        { label: 'Grand Hall', cmd: `curl -sL ${baseUrl}/hall`, labelColor: ANSI.amber, cmdColor: ANSI.cyan },
+        { label: "Livre d'or", cmd: `curl -sL ${baseUrl}/livre-dor`, labelColor: ANSI.amber, cmdColor: ANSI.cyan },
+      ],
+      ANSI.red,
+    ),
+    ...boxParagraph(`Salles : ${rooms.map((r) => r.id).join(', ')}`, ANSI.red, ANSI.cream),
     boxBottom(ANSI.red),
   ]
   return `${lines.join('\n')}\n`
@@ -366,7 +513,9 @@ export function renderTourFrames(baseUrl: string, state: MuseumStateSnapshot): s
       boxLine(paint(centerText(truncate(room.intro, INNER), INNER), ANSI.cream), color),
       boxEmpty(color),
       boxLine(centerText(progressBar(stepNum, 10, 40, color), INNER), color),
-      boxLine(paint(centerText(`curl -sL ${baseUrl}/salle/${room.id}`, INNER), ANSI.slate), color),
+      ...formatShellCommand(`curl -sL ${baseUrl}/salle/${room.id}`, INNER, '').map((cmdPart, idx, arr) =>
+        boxLine(paint(arr.length === 1 ? centerText(cmdPart, INNER) : cmdPart, ANSI.slate), color),
+      ),
       boxBottom(color),
     ]
     frames.push(`${ANSI.clear}${lines.join('\n')}\n`)
