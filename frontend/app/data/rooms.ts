@@ -164,7 +164,7 @@ export const rooms: Room[] = [
               "Les premières automobiles reprenaient les roues « d'artillerie » en bois des voitures à chevaux. Le pneumatique démontable, popularisé par les frères Michelin, a transformé le confort et la fiabilité de l'automobile.",
             facts: ['Rayons en bois cerclés de métal', 'Pneu gonflable pour vélo : Dunlop, 1888', 'Pneu automobile Michelin : Paris–Bordeaux 1895'],
             model: 'woodWheel',
-            display: { at: [-3.6, 6.2] },
+            display: { at: [-2.8, 5.6] },
           },
           {
             id: 'engine',
@@ -174,7 +174,7 @@ export const rooms: Room[] = [
               "Le moteur à combustion interne à quatre temps transforme l'explosion d'un mélange air-carburant en mouvement. Les pistons montent et descendent et font tourner le vilebrequin, qui entraîne les roues.",
             facts: ['Cycle décrit par Beau de Rochas en 1862', 'Premier moteur fonctionnel : Nikolaus Otto, 1876', 'Pistons 1 et 4 bougent ensemble, 2 et 3 en opposition'],
             model: 'engine',
-            display: { at: [3.6, 6.2] },
+            display: { at: [0.6, 6.0] },
           },
           {
             id: 'gearbox',
@@ -184,7 +184,7 @@ export const rooms: Room[] = [
               "Une boîte de vitesses combine des engrenages de tailles différentes : un petit pignon entraîné par une grande roue tourne plus vite, et inversement. On adapte ainsi la force et la vitesse aux conditions de route.",
             facts: ['Système Panhard & Levassor, 1891', 'Synchroniseurs : Cadillac, 1928', 'Ici, rapport 16 dents / 10 dents = 1,6'],
             model: 'gearbox',
-            display: { at: [-6.0, 8.4] },
+            display: { at: [-5.0, 7.4] },
           },
           {
             id: 'amphibie',
@@ -199,7 +199,21 @@ export const rooms: Room[] = [
               'Traversée de la Manche en 1965',
             ],
             model: 'amphibious',
-            display: { stand: 'pool', at: [0, 10.8], radius: 2.7, fx: { lift: 0, float: 0, spin: 0.08 } },
+            display: { stand: 'pool', at: [-2.2, 11.2], radius: 2.7, fx: { lift: 0, float: 0, spin: 0.08 } },
+          },
+          {
+            id: 'mclaren-mp4-21',
+            name: 'McLaren MP4-21 (2006)',
+            teaser: 'La McLaren-Mercedes de la première saison des V8',
+            description:
+              'En 2006, la Formule 1 abandonne les V10 pour des V8 de 2,4 litres. McLaren y engage la MP4-21, propulsée par le V8 Mercedes-Benz, pilotée par Kimi Räikkönen et Juan Pablo Montoya, remplacé en cours de saison par Pedro de la Rosa. Rapide en qualifications, elle ne remporte pourtant aucune course.',
+            facts: [
+              'Moteur : V8 Mercedes-Benz de 2,4 L, nouveau règlement 2006',
+              'Pilotes : Kimi Räikkönen, Juan Pablo Montoya puis Pedro de la Rosa',
+              'Aucune victoire en 2006, une première pour McLaren depuis 1996',
+              'Modèle présenté ici dans sa livrée du début de saison',
+            ],
+            display: { stand: 'paddock', at: [4.2, 11.6], radius: 2.4, fx: { spin: 0.1, lift: 0.03 } },
           },
         ],
       },
