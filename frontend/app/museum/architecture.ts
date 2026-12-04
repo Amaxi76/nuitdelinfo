@@ -1,30 +1,36 @@
 import * as THREE from 'three'
+import { M, flutedMarble, worldUV } from './materials'
+import { LIGHTING } from './lighting'
 
-// Greek building blocks shared by the exterior, the hall and the rooms, so all spaces look like one museum.
+// Greek building blocks shared by the exterior, the gallery and the rooms, so all spaces read as one museum.
 
-// flatShading turns the 16-sided shaft into visible flutes.
-export const marble = (color = 0xefe9dc) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, flatShading: true })
+export const marble = (tint?: number) => M.marble(tint)
 
 export function box(w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0) {
-  const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m)
+  const me = new THREE.Mesh(worldUV(new THREE.BoxGeometry(w, h, d)), m)
   me.position.set(x, y, z)
   return me
 }
 
-// Doric column standing on y=0, total height h.
-export function column(h: number, r: number, m: THREE.Material = marble()) {
+export function cyl(rTop: number, rBottom: number, h: number, m: THREE.Material, x = 0, y = 0, z = 0, seg = 48) {
+  const me = new THREE.Mesh(worldUV(new THREE.CylinderGeometry(rTop, rBottom, h, seg), 1), m)
+  me.position.set(x, y, z)
+  return me
+}
+
+// Doric column standing on y=0, total height h: square plinth, fluted tapering shaft, echinus, abacus.
+export function column(h: number, r: number, m: THREE.Material = M.marble(), shaftMat: THREE.Material = flutedMarble()) {
   const g = new THREE.Group()
-  // Stack: base 0.6r, shaft, echinus 0.5r, abacus 0.6r.
   const base = r * 0.6
   const shaftTop = h - r * 1.1
-  g.add(box(r * 2.6, base, r * 2.6, m, 0, base / 2))
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.85, r, shaftTop - base, 16), m)
+  g.add(box(r * 2.7, base * 0.5, r * 2.7, m, 0, base * 0.25))
+  g.add(cyl(r * 1.15, r * 1.25, base * 0.5, m, 0, base * 0.75)) // torus-like base moulding
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.86, r, shaftTop - base, 48, 1), shaftMat)
   shaft.position.y = (base + shaftTop) / 2
   g.add(shaft)
-  const echinus = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.3, r * 0.85, r * 0.5, 16), m)
-  echinus.position.y = shaftTop + r * 0.25
-  g.add(echinus)
-  g.add(box(r * 2.8, r * 0.6, r * 2.8, m, 0, h - r * 0.3))
+  g.add(cyl(r * 0.92, r * 0.88, r * 0.12, m, 0, shaftTop + r * 0.06)) // necking ring
+  g.add(cyl(r * 1.32, r * 0.9, r * 0.38, m, 0, shaftTop + r * 0.31))
+  g.add(box(r * 2.9, r * 0.6, r * 2.9, m, 0, h - r * 0.3))
   return g
 }
 
@@ -32,62 +38,89 @@ export function column(h: number, r: number, m: THREE.Material = marble()) {
 export function pediment(w: number, h: number, d: number, m: THREE.Material) {
   const s = new THREE.Shape().moveTo(-w / 2, 0).lineTo(w / 2, 0).lineTo(0, h).closePath()
   const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2)
-  return new THREE.Mesh(geo, m)
+  geo.computeVertexNormals()
+  return new THREE.Mesh(worldUV(geo), m)
 }
 
-// Engraved-looking text on a plane facing +z.
-export function textPlane(text: string, w: number, h: number, fg = '#3a2e1f', bg = '#e8e0cc') {
+export interface SignStyle {
+  fg?: string // letter colour
+  bg?: string // plate colour; omit for letters only (decal)
+  font?: string
+  glow?: number // emissive strength, for neon/backlit letters
+  metal?: boolean // gilded/brushed letters that reflect the environment
+  shadow?: boolean // carved look: dark lower edge, light upper edge
+  border?: string // framed plate (enamel signs)
+}
+
+// Text plane facing +z. Lines split on '\n'; the font shrinks until every line fits.
+export function sign(text: string, w: number, h: number, st: SignStyle = {}) {
   const c = document.createElement('canvas')
-  c.width = 1024
-  c.height = Math.max(32, Math.round((1024 * h) / w))
+  c.width = 2048
+  c.height = Math.max(64, Math.round((2048 * h) / w))
   const g = c.getContext('2d')!
-  g.fillStyle = bg
-  g.fillRect(0, 0, c.width, c.height)
-  g.fillStyle = fg
+  if (st.bg) {
+    g.fillStyle = st.bg
+    g.fillRect(0, 0, c.width, c.height)
+  }
+  if (st.border) {
+    g.strokeStyle = st.border
+    g.lineWidth = c.height * 0.05
+    g.strokeRect(c.height * 0.08, c.height * 0.08, c.width - c.height * 0.16, c.height - c.height * 0.16)
+  }
+  const lines = text.split('\n')
+  const font = st.font ?? `600 SIZEpx 'Cormorant Garamond', 'Trajan Pro', Georgia, 'Times New Roman', serif`
+  let size = (c.height / lines.length) * 0.78
+  const setFont = () => (g.font = font.replace('SIZE', String(size)))
+  setFont()
+  while (Math.max(...lines.map((l) => g.measureText(l).width)) > c.width * 0.92) {
+    size *= 0.94
+    setFont()
+  }
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  let size = c.height * 0.62
-  do g.font = `bold ${(size *= 0.92)}px Georgia, 'Times New Roman', serif`
-  while (g.measureText(text).width > c.width * 0.9)
-  g.fillText(text, c.width / 2, c.height / 2)
+  const step = c.height / lines.length
+  lines.forEach((l, i) => {
+    const y = step * (i + 0.5)
+    if (st.shadow) {
+      g.fillStyle = 'rgba(0,0,0,0.45)'
+      g.fillText(l, c.width / 2, y + size * 0.05)
+      g.fillStyle = 'rgba(255,255,255,0.35)'
+      g.fillText(l, c.width / 2, y - size * 0.03)
+    }
+    g.fillStyle = st.fg ?? '#3b2f22'
+    g.fillText(l, c.width / 2, y)
+  })
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }))
+  tex.anisotropy = 8
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    transparent: !st.bg,
+    alphaTest: st.bg ? 0 : 0.1,
+    // Lettering is never a mirror: a full metal sign shows the reflected room instead of its words.
+    roughness: st.metal ? 0.45 : 0.75,
+    metalness: st.metal ? 0.35 : 0,
+    envMapIntensity: 0.6,
+    emissive: st.glow ? 0xffffff : 0x000000,
+    emissiveMap: st.glow ? tex : null,
+    emissiveIntensity: Math.min(st.glow ?? 0, LIGHTING.textGlow), // below bloom: no halo over the letters
+  })
+  const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat)
+  me.userData.noCast = !st.bg
+  return me
 }
 
-// Greek doorway (pilasters, lintel, pediment, name plaque) facing +z. userData.panel is the door leaf material.
-export function doorway(doorColor: number, accent: number, label: string) {
-  const g = new THREE.Group()
-  const m = marble()
-  const accentMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.4, metalness: 0.4 })
-  for (const x of [-1.15, 1.15]) {
-    const c = column(3.2, 0.17, m)
-    c.position.x = x
-    g.add(c)
+// Box seen from the inside (walls, polished floor, ceiling). Never casts shadows: it would block every light.
+export function hallShell(w: number, h: number, d: number, wall: THREE.Material, floor: THREE.Material, ceiling: THREE.Material = M.plaster(0xf1ece2)) {
+  const geo = worldUV(new THREE.BoxGeometry(w, h, d), 2.5)
+  const side = (m: THREE.Material) => {
+    const c = m.clone()
+    c.side = THREE.BackSide
+    return c
   }
-  g.add(box(2.9, 0.32, 0.5, m, 0, 3.36))
-  const ped = pediment(3, 0.6, 0.5, accentMat)
-  ped.position.y = 3.52
-  g.add(ped)
-  const panel = new THREE.MeshStandardMaterial({ color: doorColor, roughness: 0.5, metalness: 0.3, emissive: accent, emissiveIntensity: 0 })
-  g.add(box(1.7, 3.0, 0.12, panel, 0, 1.5))
-  g.add(box(1.4, 2.6, 0.02, accentMat, 0, 1.5, 0.07)) // inlaid frame
-  g.add(box(1.25, 2.45, 0.03, panel, 0, 1.5, 0.08))
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), accentMat)
-  knob.position.set(0.55, 1.4, 0.12)
-  g.add(knob)
-  const plaque = textPlane(label.toUpperCase(), 2.2, 0.26)
-  plaque.position.set(0, 3.36, 0.26)
-  g.add(plaque)
-  g.userData.panel = panel
-  return g
-}
-
-// Box seen from the inside. Face order: +x, -x, +y (ceiling), -y (floor), +z, -z.
-export function hallShell(w: number, h: number, d: number, wall: number, floor: number, ceiling = 0xf3efe6) {
-  const side = (color: number, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness, side: THREE.BackSide })
   const wallMat = side(wall)
-  const shell = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [wallMat, wallMat, side(ceiling), side(floor, 0.35), wallMat, wallMat])
+  const shell = new THREE.Mesh(geo, [wallMat, wallMat, side(ceiling), side(floor), wallMat, wallMat])
   shell.position.y = h / 2
+  shell.userData.noCast = true
   return shell
 }

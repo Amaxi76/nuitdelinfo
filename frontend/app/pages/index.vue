@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import * as THREE from 'three'
 import { museumName } from '~/data/rooms'
-import { box, column, marble, pediment, textPlane } from '~/museum/architecture'
+import { box, column, marble, pediment, sign } from '~/museum/architecture'
+import { M, worldUV } from '~/museum/materials'
+import { LIGHTING } from '~/museum/lighting'
 
 const host = ref<HTMLDivElement>()
 const hoverDoor = ref(false)
@@ -15,16 +17,23 @@ function enter() {
 useScene(host, ({ scene, camera, canvas }) => {
   scene.background = new THREE.Color(0x9ec9ea)
   scene.fog = new THREE.Fog(0x9ec9ea, 60, 160)
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xcdb98f, 1.1))
-  const sun = new THREE.DirectionalLight(0xfff0d0, 2.2)
-  sun.position.set(12, 25, 18)
+  scene.add(new THREE.HemisphereLight(0xdfeaff, 0xcdb98f, 0.6))
+  const sun = new THREE.DirectionalLight(0xfff0d0, 3.2)
+  sun.position.set(14, 28, 22)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(2048, 2048)
+  Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 })
+  sun.target.position.set(0, 0, -16)
+  sun.shadow.bias = -0.0004
+  scene.add(sun.target)
   scene.add(sun)
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: 0xcdb98f, roughness: 1 }))
-  ground.rotation.x = -Math.PI / 2
+  const ground = new THREE.Mesh(worldUV(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), 4), M.stone(0xcbb894))
+  ground.userData.noCast = true
   scene.add(ground)
 
   // Temple centred on z = -18: six steps up to the stylobate (top at y = 1.5).
   const m = marble()
+  scene.environmentIntensity = LIGHTING.env.exterior
   const CZ = -18
   for (let i = 0; i < 6; i++) scene.add(box(26 - i * 0.6, 0.25, 16 - i * 0.6, m, 0, 0.125 + i * 0.25, CZ))
   const TOP = 1.5
@@ -46,8 +55,8 @@ useScene(host, ({ scene, camera, canvas }) => {
   // Entablature: architrave + frieze carrying the museum name, then the pediment.
   const ENT = TOP + COL_H
   scene.add(box(23.5, 0.6, 13.5, m, 0, ENT + 0.3, CZ))
-  scene.add(box(23.5, 1.1, 13.5, marble(0xe2d9c6), 0, ENT + 1.15, CZ))
-  const name = textPlane(museumName.toUpperCase(), 14, 0.9, '#5a4526', '#e2d9c6')
+  scene.add(box(23.5, 1.1, 13.5, M.stone(0xe2d6bf), 0, ENT + 1.15, CZ))
+  const name = sign(museumName.toUpperCase(), 14, 0.9, { fg: '#6a5232', shadow: true })
   name.position.set(0, ENT + 1.15, CZ + 6.76)
   scene.add(name)
   scene.add(box(24.2, 0.3, 14.2, m, 0, ENT + 1.85, CZ))
@@ -56,12 +65,12 @@ useScene(host, ({ scene, camera, canvas }) => {
   scene.add(ped)
 
   // Cella wall with the great bronze door.
-  scene.add(box(15, COL_H, 0.6, marble(0xe6dfcf), 0, TOP + COL_H / 2, CZ + 2))
+  scene.add(box(15, COL_H, 0.6, M.stone(0xe3d7c0), 0, TOP + COL_H / 2, CZ + 2))
   const doorMat = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, metalness: 0.7, roughness: 0.35, emissive: 0xffc870, emissiveIntensity: 0 })
   const door = new THREE.Group()
   door.add(box(3.4, 5.4, 0.25, doorMat))
   door.add(box(0.06, 5.4, 0.3, new THREE.MeshStandardMaterial({ color: 0x3a2410 }))) // split between the two leaves
-  door.add(box(4.2, 0.35, 0.4, marble(0xd4b46a), 0, 2.85, 0))
+  door.add(box(4.2, 0.35, 0.4, M.metal(0xb8953a, 0.3), 0, 2.85, 0))
   door.position.set(0, TOP + 2.7, CZ + 2.35)
   door.userData.pick = 'door'
   scene.add(door)

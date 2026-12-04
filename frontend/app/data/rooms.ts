@@ -1,4 +1,7 @@
 import type { ModelKind } from '~/museum/models'
+import type { FacadeKind } from '~/museum/facades'
+import type { Display } from '~/museum/scenography'
+import type { StageKind } from '~/museum/stages'
 
 export interface Exhibit {
   id: string
@@ -6,7 +9,8 @@ export interface Exhibit {
   teaser: string // shown on hover
   description: string // shown on click
   facts: string[]
-  model: ModelKind
+  model?: ModelKind // built-in model; may be omitted when the exhibit has an external file (data/assets.ts)
+  display?: Display // stand, placement, scale and effects; defaults come from the room's stage
 }
 
 export interface Wall {
@@ -14,47 +18,144 @@ export interface Wall {
   exhibits: Exhibit[]
 }
 
-// Colours are three.js hex numbers; the door, the hall preview and the room decor all read them.
+// Colours are three.js hex numbers, read by the room decor and its exit door.
 export interface Theme {
-  icon: string
   wall: number
   floor: number
-  accent: number // frieze, pediment, door inlay, highlight
+  accent: number // frieze, door inlay, highlight
   door: number
   light: number
 }
 
 // A room has 3 exhibit walls (left, front, right) and the exit door behind the visitor.
+// Its entrance in the gallery is built by facades[facade].
 export interface Room {
   id: string
   name: string
   intro: string
+  facade: FacadeKind
   theme: Theme
+  stage?: StageKind // interior design, default 'classic'
   walls: [left: Wall, front: Wall, right: Wall]
 }
 
 export const museumName = "Musée de l'Agora"
 
-// Order here = order of the doors in the hall carousel. Add a room by appending an entry.
+// Order here = order of the entrances along the gallery. Add a room by appending an entry.
 export const rooms: Room[] = [
   {
-    id: 'automobile',
-    name: "Salle de l'automobile",
-    intro: "Un siècle d'histoire de la voiture, des pionniers à l'électrique.",
-    theme: { icon: '🚗', wall: 0xd6d2ca, floor: 0x3a3a3a, accent: 0xc0392b, door: 0x2b2b2b, light: 0xfff1dd },
+    id: 'sports',
+    name: 'Le Panthéon des Sports et de la Performance',
+    intro: "Du stade d'Olympie aux terrains modernes : l'effort, le geste et l'équipement de l'athlète.",
+    facade: 'sports',
+    theme: { wall: 0xd9c9a8, floor: 0x8a3b2a, accent: 0xb07a3a, door: 0x6b4a2a, light: 0xfff0d8 },
     walls: [
       {
-        title: 'Les pionniers',
+        title: "L'héritage antique",
         exhibits: [
           {
-            id: 'model-t',
-            name: 'Ford Model T',
-            teaser: 'La voiture qui a motorisé le monde (1908)',
+            id: 'disque',
+            name: 'Disque de lancer',
+            teaser: 'Une épreuve née à Olympie',
             description:
-              "Surnommée « Tin Lizzie », la Ford T est la première voiture produite en très grande série. Grâce à la chaîne de montage mobile introduite en 1913, son prix a fortement baissé, la rendant accessible à la classe moyenne américaine.",
-            facts: ['Produite de 1908 à 1927', 'Plus de 15 millions d’exemplaires', 'Moteur 4 cylindres de 20 ch', 'Chaîne de montage mobile dès 1913'],
-            model: 'vintageCar',
+              "Le lancer du disque faisait partie du pentathlon des Jeux olympiques antiques. Le geste de l'athlète a été immortalisé par le Discobole, statue de bronze du sculpteur Myron, connue aujourd'hui par des copies romaines en marbre.",
+            facts: ['Épreuve du pentathlon antique', 'Discobole de Myron : vers 450 av. J.-C.', 'Disque masculin actuel : 2 kg'],
+            model: 'discus',
           },
+        ],
+      },
+      {
+        title: "L'élan et la force",
+        exhibits: [
+          {
+            id: 'halteres',
+            name: 'Haltères de saut',
+            teaser: 'Des poids pour sauter plus loin',
+            description:
+              "Les athlètes grecs du saut en longueur tenaient dans chaque main une haltère de pierre ou de métal. En les balançant vers l'avant pendant l'élan puis vers l'arrière à l'atterrissage, ils gagnaient de la distance.",
+            facts: ['En pierre ou en plomb', 'Utilisées pour le saut en longueur', 'Ont donné leur nom aux haltères de musculation'],
+            model: 'halteres',
+          },
+        ],
+      },
+      {
+        title: 'Le sport moderne',
+        exhibits: [
+          {
+            id: 'ballon',
+            name: 'Ballon de football',
+            teaser: '12 pentagones, 20 hexagones',
+            description:
+              "Le ballon à 32 panneaux noirs et blancs est devenu l'image même du football lors de la Coupe du monde 1970. Son motif, un icosaèdre tronqué, rendait le ballon bien visible sur les téléviseurs en noir et blanc.",
+            facts: ['32 panneaux : 12 pentagones et 20 hexagones', 'Circonférence réglementaire : 68 à 70 cm', 'Le décathlon moderne : 10 épreuves sur 2 jours'],
+            model: 'football',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'technologies',
+    name: 'La Galerie des Innovations et des Technologies du Futur',
+    intro: "Puces, écrans et machines autonomes : comment l'informatique a changé le quotidien.",
+    facade: 'tech',
+    theme: { wall: 0x1d2228, floor: 0x15181c, accent: 0x38d6ff, door: 0x0e1114, light: 0xe8f4ff },
+    walls: [
+      {
+        title: 'Les communications',
+        exhibits: [
+          {
+            id: 'smartphone',
+            name: 'Smartphone',
+            teaser: 'Un ordinateur dans la poche',
+            description:
+              "Le smartphone réunit téléphone, appareil photo, GPS et ordinateur. Le premier, l'IBM Simon, date de 1994 ; l'écran tactile capacitif s'est généralisé à partir de 2007.",
+            facts: ['IBM Simon (1994) : premier smartphone', 'Écran tactile capacitif généralisé dès 2007', 'Capteurs : GPS, accéléromètre, gyroscope, boussole'],
+            model: 'smartphone',
+          },
+        ],
+      },
+      {
+        title: 'Le calcul',
+        exhibits: [
+          {
+            id: 'puce',
+            name: 'Microprocesseur',
+            teaser: 'Des milliards de transistors sur quelques millimètres',
+            description:
+              "Le microprocesseur rassemble sur une seule puce de silicium toutes les unités de calcul d'un ordinateur. Le premier modèle commercial, l'Intel 4004, comptait 2 300 transistors ; les puces actuelles en comptent des dizaines de milliards.",
+            facts: ['Intel 4004 (1971) : 2 300 transistors', 'Loi de Moore (1965) : le nombre de transistors double régulièrement', 'Gravure actuelle : quelques nanomètres'],
+            model: 'chip',
+          },
+        ],
+      },
+      {
+        title: 'Les machines autonomes',
+        exhibits: [
+          {
+            id: 'drone',
+            name: 'Drone quadricoptère',
+            teaser: 'Quatre hélices et un cerveau électronique',
+            description:
+              "Un quadricoptère vole grâce à quatre rotors : deux tournent dans un sens, deux dans l'autre, ce qui annule le couple et stabilise l'appareil. Un calculateur corrige la vitesse de chaque moteur des centaines de fois par seconde.",
+            facts: ['2 rotors horaires, 2 anti-horaires', 'Stabilisé par gyroscopes et accéléromètres', 'Usages : photo, secours, agriculture, livraison'],
+            model: 'drone',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'automobile',
+    name: 'Le Palais des Légendes Automobiles',
+    intro: "Un siècle d'histoire de la voiture, des pionniers aux voitures de demain.",
+    facade: 'automobile',
+    theme: { wall: 0xd8d6d2, floor: 0x2c2c2e, accent: 0xb8bcc2, door: 0x1a1a1c, light: 0xf4f6ff },
+    stage: 'showroom',
+    walls: [
+      {
+        title: 'Pionniers et mécanique',
+        exhibits: [
           {
             id: 'wood-wheel',
             name: 'Roue à rayons en bois',
@@ -63,12 +164,8 @@ export const rooms: Room[] = [
               "Les premières automobiles reprenaient les roues « d'artillerie » en bois des voitures à chevaux. Le pneumatique démontable, popularisé par les frères Michelin, a transformé le confort et la fiabilité de l'automobile.",
             facts: ['Rayons en bois cerclés de métal', 'Pneu gonflable pour vélo : Dunlop, 1888', 'Pneu automobile Michelin : Paris–Bordeaux 1895'],
             model: 'woodWheel',
+            display: { at: [-3.6, 6.2] },
           },
-        ],
-      },
-      {
-        title: 'Sous le capot',
-        exhibits: [
           {
             id: 'engine',
             name: 'Moteur 4 temps',
@@ -77,6 +174,7 @@ export const rooms: Room[] = [
               "Le moteur à combustion interne à quatre temps transforme l'explosion d'un mélange air-carburant en mouvement. Les pistons montent et descendent et font tourner le vilebrequin, qui entraîne les roues.",
             facts: ['Cycle décrit par Beau de Rochas en 1862', 'Premier moteur fonctionnel : Nikolaus Otto, 1876', 'Pistons 1 et 4 bougent ensemble, 2 et 3 en opposition'],
             model: 'engine',
+            display: { at: [3.6, 6.2] },
           },
           {
             id: 'gearbox',
@@ -86,21 +184,78 @@ export const rooms: Room[] = [
               "Une boîte de vitesses combine des engrenages de tailles différentes : un petit pignon entraîné par une grande roue tourne plus vite, et inversement. On adapte ainsi la force et la vitesse aux conditions de route.",
             facts: ['Système Panhard & Levassor, 1891', 'Synchroniseurs : Cadillac, 1928', 'Ici, rapport 16 dents / 10 dents = 1,6'],
             model: 'gearbox',
+            display: { at: [-6.0, 8.4] },
+          },
+          {
+            id: 'amphibie',
+            name: 'Voiture amphibie',
+            teaser: 'Elle quitte la route et prend la mer sans changer de véhicule',
+            description:
+              'Dans les années 1960, l\'Amphicar 770 prouve qu\'une même voiture peut rouler sur la route puis entrer dans un lac. Sa coque étanche flotte, et deux hélices placées sous le pare-chocs arrière la propulsent ; les roues avant servent de gouvernail. Son nom résume ses ambitions : 7 nœuds sur l\'eau, 70 mph sur terre.',
+            facts: [
+              'Amphicar 770 : produite de 1961 à 1968, environ 3 800 exemplaires',
+              'Deux hélices arrière, les roues avant font gouvernail',
+              'Feux de navigation : rouge à bâbord, vert à tribord',
+              'Traversée de la Manche en 1965',
+            ],
+            model: 'amphibious',
+            display: { stand: 'pool', at: [0, 10.8], radius: 2.7, fx: { lift: 0, float: 0, spin: 0.08 } },
           },
         ],
       },
       {
-        title: "L'ère électrique",
+        title: 'Les icônes',
         exhibits: [
           {
-            id: 'electric-car',
-            name: 'Voiture électrique',
-            teaser: 'Silencieuse, sans émissions à l’usage',
+            id: 'f1-2011',
+            name: 'Formule 1 de 2011',
+            teaser: 'La saison de l’aileron mobile et des pneus Pirelli',
             description:
-              "La voiture électrique n'est pas nouvelle : en 1899, « La Jamais Contente » de Camille Jenatzy est la première voiture à dépasser 100 km/h. Elle revient en force au XXIe siècle grâce aux progrès des batteries.",
-            facts: ['La Jamais Contente : 105,88 km/h en 1899', 'Moteur électrique : couple maximal dès l’arrêt', 'Freinage régénératif : récupère de l’énergie'],
-            model: 'electricCar',
+              'La saison 2011 bouleverse la Formule 1 : l\'aileron arrière mobile (DRS) s\'ouvre dans les lignes droites pour faciliter les dépassements, le KERS récupère l\'énergie du freinage, et Pirelli devient le fournisseur unique de pneumatiques. Les monoplaces arborent un « aileron de requin » sur le capot moteur.',
+            facts: [
+              'DRS : volet arrière qui s’ouvre en ligne droite (introduit en 2011)',
+              'KERS : environ 80 ch supplémentaires pendant quelques secondes',
+              'Pirelli, fournisseur unique de pneus dès 2011',
+              'Champion 2011 : Sebastian Vettel',
+            ],
+            model: 'f1',
+            display: { stand: 'paddock', at: [-6.2, 10], radius: 2.7, fx: { spin: 0.1, lift: 0.03 } },
           },
+          {
+            id: 'delorean',
+            name: 'DeLorean DMC-12',
+            teaser: 'La machine à remonter le temps la plus célèbre du cinéma',
+            description:
+              'Carrosserie en acier inoxydable brossé, portes papillon, ligne en coin dessinée par Giugiaro : la DMC-12 n\'a été produite que deux ans, mais le film « Retour vers le futur » (1985) en a fait une légende. Approchez-vous : les portes se lèvent et le convecteur temporel s\'éveille.',
+            facts: [
+              'Produite de 1981 à 1983, environ 9 000 exemplaires',
+              'Panneaux de carrosserie en inox brossé, jamais peints',
+              'Portes papillon articulées au toit',
+              'Dans le film : 88 mph et 1,21 gigawatt pour voyager dans le temps',
+            ],
+            model: 'delorean',
+            display: { stand: 'platform', at: [0, 10.6], radius: 2.9, fx: { light: 140, spin: 0.08 } },
+          },
+          {
+            id: 'supra-gr',
+            name: 'Toyota GR Supra',
+            teaser: 'Long capot, six cylindres en ligne et propulsion',
+            description:
+              'La cinquième génération de Supra renoue en 2019 avec la recette des grandes sportives : six cylindres en ligne de 3 litres, propulsion, capot interminable et toit « double bulle ». Ses phares s\'allument pour vous saluer.',
+            facts: [
+              'Génération A90, présentée en 2019',
+              '6 cylindres en ligne 3,0 L turbo, 340 ch (version européenne)',
+              'Développée conjointement avec la BMW Z4',
+              'Héritière de la Supra A80 des années 1990',
+            ],
+            model: 'supra',
+            display: { stand: 'platform', at: [6.2, 10], radius: 2.6, fx: { spin: 0.14 } },
+          },
+        ],
+      },
+      {
+        title: "L'ère électrique et au-delà",
+        exhibits: [
           {
             id: 'battery',
             name: 'Batterie lithium-ion',
@@ -109,106 +264,241 @@ export const rooms: Room[] = [
               "Une batterie de voiture électrique assemble des centaines ou milliers de cellules lithium-ion. Les ions lithium circulent entre deux électrodes lors de la charge et de la décharge.",
             facts: ['Commercialisée par Sony en 1991', 'Prix Nobel de chimie 2019 : Goodenough, Whittingham, Yoshino', 'Cellules regroupées en modules, puis en pack'],
             model: 'battery',
+            display: { at: [0.5, 6.0] },
+          },
+          {
+            id: 'voiture-volante',
+            name: 'Voiture volante',
+            teaser: 'Le rêve de tous les embouteillages',
+            description:
+              'Promise depuis les années 1950, la voiture volante s\'approche enfin de la réalité grâce aux moteurs électriques et aux rotors carénés. Ce prototype de démonstration se maintient en vol stationnaire grâce à quatre soufflantes pilotées par ordinateur.',
+            facts: [
+              'Quatre soufflantes carénées, deux par sens de rotation',
+              'Vol stationnaire stabilisé par calculateur',
+              'Décollage et atterrissage verticaux',
+              'Premier « aérocar » certifié : Taylor Aerocar, 1956',
+            ],
+            model: 'flyingCar',
+            display: { stand: 'platform', at: [-3.6, 10.4], radius: 2.8, fx: { lift: 1.0, float: 0.08, floatSpeed: 1.1, spin: 0.1, halo: 0x5fd8ff, haloIntensity: 0.45, shadow: 0.35 } },
+          },
+          {
+            id: 'voiture-gonflable',
+            name: 'Voiture gonflable',
+            teaser: 'Révolution du stationnement : elle se range dans un sac',
+            description:
+              'Présentée avec le plus grand sérieux par ses inventeurs, la voiture gonflable promet de résoudre à jamais le problème du stationnement : une fois arrivé, on la dégonfle et on la plie. Les essais de sécurité sont jugés « rebondissants ». Une pompe à pied est fournie.',
+            facts: [
+              'Carrosserie en PVC soudé haute fréquence',
+              'Gonflage complet : 45 minutes de pompe à pied',
+              'Pneus et pare-chocs : déjà gonflés, par définition',
+              'Ne pas garer à côté d’un cactus',
+            ],
+            model: 'inflatableCar',
+            display: { stand: 'platform', at: [4.4, 10], radius: 2.6, fx: { lift: 0.02, float: 0, spin: 0.15 } },
           },
         ],
       },
     ],
   },
   {
-    id: 'histoire-naturelle',
-    name: "Salle d'histoire naturelle",
-    intro: 'Fossiles, minéraux et pierres venues de l’espace : la Terre racontée par ses roches.',
-    theme: { icon: '🦴', wall: 0xcdbf98, floor: 0x5e4a31, accent: 0x2e7d32, door: 0x5d4027, light: 0xffe6bd },
+    id: 'gourmandise',
+    name: 'La Galerie des Arts Sucrés et de la Gourmandise',
+    intro: 'Cookies, macarons et chocolat : petite histoire des grandes douceurs.',
+    facade: 'cookie',
+    theme: { wall: 0xf1e2c8, floor: 0x6b4429, accent: 0xc8873a, door: 0x4a2c1a, light: 0xffe4c2 },
     walls: [
       {
-        title: 'Les fossiles',
+        title: 'Le cookie',
         exhibits: [
           {
-            id: 'ammonite',
-            name: 'Ammonite',
-            teaser: 'Un mollusque marin à coquille spiralée',
+            id: 'cookie',
+            name: 'Cookie aux pépites de chocolat',
+            teaser: 'Né dans une auberge du Massachusetts',
             description:
-              "Les ammonites sont des céphalopodes marins, cousins des pieuvres et des calmars. Leur coquille enroulée est divisée en loges remplies de gaz qui leur servaient à flotter. Très répandues, elles servent aux géologues à dater les roches.",
-            facts: ['Apparues il y a environ 400 millions d’années', 'Disparues il y a 66 millions d’années, avec les dinosaures', 'Coquille cloisonnée en loges'],
-            model: 'ammonite',
+              "Le cookie aux pépites de chocolat est attribué à Ruth Wakefield, qui tenait l'auberge Toll House à Whitman, dans le Massachusetts, à la fin des années 1930. Le mot « cookie » vient du néerlandais koekje, « petit gâteau ».",
+            facts: ['Créé vers 1938 par Ruth Wakefield', 'Du néerlandais koekje : petit gâteau', 'Pâte : beurre, sucre, farine, œufs, chocolat'],
+            model: 'cookie',
           },
         ],
       },
       {
-        title: 'Les minéraux',
+        title: 'La pâtisserie française',
         exhibits: [
           {
-            id: 'amethyst',
-            name: 'Améthyste',
-            teaser: 'Le quartz violet',
+            id: 'macarons',
+            name: 'Macarons parisiens',
+            teaser: 'Deux coques et une ganache',
             description:
-              "L'améthyste est une variété de quartz. Sa couleur violette vient de traces de fer et de la radioactivité naturelle des roches. Elle se forme souvent dans des géodes, des cavités tapissées de cristaux.",
-            facts: ['Formule du quartz : SiO₂', 'Dureté 7 sur l’échelle de Mohs', 'Cristaux à six faces'],
-            model: 'crystal',
+              "Le macaron parisien assemble deux coques d'amande, de sucre et de blanc d'œuf autour d'une garniture. Cette version « garnie » s'est popularisée à Paris au début du XXe siècle.",
+            facts: ['Coques : poudre d’amande, sucre, blancs d’œufs', 'Version garnie : début du XXe siècle', 'La collerette à la base s’appelle le « pied »'],
+            model: 'macarons',
           },
         ],
       },
       {
-        title: 'Venues du ciel',
+        title: 'Le chocolat',
         exhibits: [
           {
-            id: 'meteorite',
-            name: 'Météorite ferreuse',
-            teaser: 'Un fragment du cœur d’un astéroïde',
+            id: 'tablette',
+            name: 'Tablette de chocolat',
+            teaser: 'Du breuvage maya à la tablette',
             description:
-              "Les météorites ferreuses sont faites d'un alliage de fer et de nickel, issu du noyau d'anciens astéroïdes. Une fois coupées et polies, elles révèlent des motifs cristallins appelés figures de Widmanstätten.",
-            facts: ['Alliage fer-nickel', 'Figures de Widmanstätten', 'Plus grosse connue : Hoba (Namibie), environ 60 tonnes'],
-            model: 'meteorite',
+              "Le cacao était consommé en boisson en Mésoamérique bien avant l'arrivée des Européens. La première tablette de chocolat à croquer est produite en Angleterre en 1847 ; le conchage, inventé par Rodolphe Lindt en 1879, rend le chocolat fondant.",
+            facts: ['Cacao bu en Mésoamérique depuis plus de 3 000 ans', 'Première tablette : Fry & Sons, 1847', 'Conchage : Rodolphe Lindt, 1879'],
+            model: 'chocolateBar',
           },
         ],
       },
     ],
   },
   {
-    id: 'grece-antique',
-    name: 'Salle de la Grèce antique',
-    intro: "Céramiques, temples et monnaies de l'Athènes classique.",
-    theme: { icon: '🏺', wall: 0x9e3d22, floor: 0xe6dcc6, accent: 0xd4a017, door: 0x1c1c1c, light: 0xfff4e0 },
+    id: 'jeux',
+    name: 'Le Palais des Jeux et des Grandes Chances',
+    intro: 'Roulette, dés et jetons : le hasard, le luxe et l’art de jouer.',
+    facade: 'casino',
+    theme: { wall: 0x2a1418, floor: 0x14100e, accent: 0xd4af37, door: 0x5a0f16, light: 0xffe2b0 },
     walls: [
       {
-        title: 'La céramique',
+        title: 'La roulette',
         exhibits: [
           {
-            id: 'amphora',
-            name: 'Amphore',
-            teaser: 'Le conteneur à tout faire de l’Antiquité',
+            id: 'roulette',
+            name: 'Roulette européenne',
+            teaser: '37 cases, un seul zéro',
             description:
-              "L'amphore est un grand vase à deux anses qui servait à transporter et conserver le vin, l'huile ou les céréales. Les plus belles étaient peintes de scènes mythologiques, d'abord en figures noires, puis en figures rouges.",
-            facts: ['Deux anses pour le transport', 'Figures noires : VIIe–VIe siècle av. J.-C.', 'Figures rouges : à partir de 530 av. J.-C. environ'],
-            model: 'amphora',
+              "La roulette européenne compte 37 cases, de 0 à 36. Le zéro unique a été introduit en 1843 par François et Louis Blanc à Bad Homburg ; François Blanc dirigea ensuite le Casino de Monte-Carlo, ouvert en 1863.",
+            facts: ['37 cases numérotées de 0 à 36', 'Zéro unique : frères Blanc, 1843', 'Casino de Monte-Carlo : 1863'],
+            model: 'roulette',
           },
         ],
       },
       {
-        title: "L'architecture",
+        title: 'Les dés',
         exhibits: [
           {
-            id: 'doric-column',
-            name: 'Colonne dorique',
-            teaser: 'Le plus sobre des trois ordres grecs',
+            id: 'des',
+            name: 'Paire de dés',
+            teaser: 'Le plus vieux jeu de hasard',
             description:
-              "Les Grecs ont défini trois ordres d'architecture : dorique, ionique et corinthien. L'ordre dorique, sans base et à chapiteau simple, est celui du Parthénon. Les cannelures verticales accrochent la lumière et allègent la colonne.",
-            facts: ['Ordres : dorique, ionique, corinthien', 'Parthénon : construit de 447 à 432 av. J.-C.', 'Colonne dorique : généralement 20 cannelures'],
-            model: 'column',
+              "Les dés font partie des plus anciens objets de jeu connus : certains, retrouvés en Iran, ont environ 5 000 ans. Sur un dé à six faces classique, les faces opposées totalisent toujours sept.",
+            facts: ['Parmi les plus anciens : environ 5 000 ans', 'Faces opposées : total de 7', '36 combinaisons possibles avec deux dés'],
+            model: 'dice',
           },
         ],
       },
       {
-        title: 'Les monnaies',
+        title: 'Les jetons',
         exhibits: [
           {
-            id: 'tetradrachm',
-            name: 'Tétradrachme athénien',
-            teaser: 'La « chouette » d’Athènes',
+            id: 'jetons',
+            name: 'Jetons de casino',
+            teaser: 'La monnaie des tables de jeu',
             description:
-              "Le tétradrachme valait quatre drachmes. Frappé dans l'argent des mines du Laurion, il portait le profil d'Athéna d'un côté et sa chouette de l'autre. Il circulait dans tout le monde méditerranéen.",
-            facts: ['Valeur : 4 drachmes', 'Environ 17 g d’argent', 'Chouette d’Athéna au revers'],
-            model: 'coin',
+              "Aux tables, l'argent liquide est échangé contre des jetons dont la couleur indique la valeur. Ils accélèrent le jeu, simplifient le comptage et portent des motifs de sécurité contre la contrefaçon.",
+            facts: ['La couleur indique la valeur', 'Plus rapides à compter que des billets', 'Motifs et puces contre la contrefaçon'],
+            model: 'chips',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'commodites',
+    name: "Le Musée des Commodités et de l'Hygiène",
+    intro: 'Une visite très sérieuse (ou presque) de l’histoire des toilettes et de la propreté.',
+    facade: 'toilets',
+    theme: { wall: 0xeef1f2, floor: 0x2f4a5c, accent: 0x2f6fa3, door: 0x26445a, light: 0xf2f8ff },
+    walls: [
+      {
+        title: 'La chasse d’eau',
+        exhibits: [
+          {
+            id: 'toilette',
+            name: 'Cuvette à chasse d’eau',
+            teaser: 'Une invention de la Renaissance',
+            description:
+              "En 1596, John Harington conçoit une chasse d'eau pour la reine Élisabeth Ire. En 1775, Alexander Cumming brevette le siphon en S, dont l'eau stagnante bloque les odeurs : le principe est toujours utilisé.",
+            facts: ['John Harington, 1596', 'Siphon en S : Alexander Cumming, 1775', 'Journée mondiale des toilettes : 19 novembre'],
+            model: 'toilet',
+          },
+        ],
+      },
+      {
+        title: 'Le papier',
+        exhibits: [
+          {
+            id: 'rouleau',
+            name: 'Rouleau de papier toilette',
+            teaser: 'Un luxe devenu indispensable',
+            description:
+              "L'usage du papier aux toilettes est mentionné en Chine dès le VIe siècle. Le papier toilette commercial apparaît aux États-Unis en 1857, et les rouleaux perforés se répandent à la fin du XIXe siècle.",
+            facts: ['Premier usage documenté : Chine, VIe siècle', 'Papier commercial : Joseph Gayetty, 1857', 'Rouleaux perforés : fin du XIXe siècle'],
+            model: 'paperRoll',
+          },
+        ],
+      },
+      {
+        title: 'Le lavage des mains',
+        exhibits: [
+          {
+            id: 'robinet',
+            name: 'Robinet en laiton',
+            teaser: 'Le geste qui sauve',
+            description:
+              "En 1847, le médecin Ignace Semmelweis montre à Vienne que le lavage des mains réduit fortement les décès dans les maternités. L'eau courante au robinet a fait de ce geste une habitude quotidienne.",
+            facts: ['Ignace Semmelweis, 1847', 'Lavage recommandé : au moins 20 secondes', 'Le laiton limite naturellement les microbes'],
+            model: 'faucet',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'memes',
+    name: 'Le Musée de la Culture Internet et des Mèmes',
+    intro: 'Modems, curseurs et émojis : les objets et les idées qui sont devenus viraux.',
+    facade: 'memes',
+    theme: { wall: 0x23203a, floor: 0x121018, accent: 0xff4fd8, door: 0x1a1726, light: 0xf2e8ff },
+    walls: [
+      {
+        title: 'Aux origines',
+        exhibits: [
+          {
+            id: 'curseur',
+            name: 'Le curseur de souris',
+            teaser: 'La flèche qui pointe le Web',
+            description:
+              "La souris et son curseur sont présentés au public par Douglas Engelbart en 1968. Le mot « mème », lui, est inventé en 1976 par Richard Dawkins pour désigner une idée qui se propage d'esprit en esprit.",
+            facts: ['Souris présentée par Douglas Engelbart, 1968', '« Mème » : Richard Dawkins, 1976', 'Du grec mimêma, « imitation »'],
+            model: 'cursor',
+          },
+        ],
+      },
+      {
+        title: 'Le bruit du modem',
+        exhibits: [
+          {
+            id: 'modem',
+            name: 'Modem 56k',
+            teaser: 'Le chant de la connexion',
+            description:
+              "Avant le haut débit, on se connectait par la ligne téléphonique. Le modem « chantait » pour négocier la liaison, et une page lourde pouvait mettre de longues secondes à s'afficher : de quoi rendre virales les images légères et drôles.",
+            facts: ['Débit maximal : 56 kbit/s', 'Norme V.90 : 1998', 'Connexion et téléphone ne pouvaient fonctionner ensemble'],
+            model: 'modem',
+          },
+        ],
+      },
+      {
+        title: 'Les émojis',
+        exhibits: [
+          {
+            id: 'emoji',
+            name: 'Émoji « larmes de joie »',
+            teaser: 'Le mot de l’année 2015',
+            description:
+              "Les premiers émojis largement diffusés sont dessinés en 1999 par Shigetaka Kurita pour l'opérateur japonais NTT Docomo : 176 pictogrammes de 12 × 12 pixels. En 2015, l'émoji « larmes de joie » est désigné mot de l'année par les dictionnaires Oxford.",
+            facts: ['Shigetaka Kurita, 1999 : 176 émojis', 'Grille de 12 × 12 pixels', 'Mot de l’année Oxford 2015'],
+            model: 'emoji',
           },
         ],
       },

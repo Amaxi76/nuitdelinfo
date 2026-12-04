@@ -2,35 +2,44 @@
 import * as THREE from 'three'
 import type { Exhibit, Room } from '~/data/rooms'
 import { buildModel, type Model } from '~/museum/models'
-import { box, column, doorway, hallShell, marble } from '~/museum/architecture'
+import { loadAsset } from '~/museum/assets'
+import { assets } from '~/data/assets'
+import { garageDoor, redCarpet } from '~/museum/garage'
+import { LIGHTING } from '~/museum/lighting'
+import { navArrows } from '~/museum/navArrows'
+import { plaque, presentation, wallFrame, type Fx, type Stand } from '~/museum/scenography'
+import { stages } from '~/museum/stages'
 
 const props = defineProps<{ room: Room }>()
 const emit = defineEmits<{ exit: [] }>()
 
 // Views clockwise from above: 0 left wall, 1 front wall, 2 right wall, 3 exit door (behind the entry point).
 const DOOR = 3
-const ROOM = 10 // square room, metres
+const stage = stages[props.room.stage ?? 'classic']
+const ROOM = stage.size // square room, metres
 const view = ref(1)
 const title = (v: number) => (v === DOOR ? 'Sortie' : props.room.walls[v]!.title)
 const leftView = computed(() => (view.value + 3) % 4)
 const rightView = computed(() => (view.value + 1) % 4)
-const currentExhibits = computed(() => (view.value === DOOR ? [] : props.room.walls[view.value]!.exhibits))
 
-const hovered = ref<Exhibit | null>(null)
-const selected = ref<Exhibit | null>(null)
+const hovered = shallowRef<Exhibit | null>(null) // shallow: compared by identity with the raw exhibit in the render loop
+const selected = shallowRef<Exhibit | null>(null)
 const mouse = reactive({ x: 0, y: 0 })
 const host = ref<HTMLDivElement>()
 
 let targetYaw = 0
+let disposed = false
+onBeforeUnmount(() => (disposed = true))
+let leave = () => emit('exit') // replaced once the door exists: it rolls up first
 function turn(dir: -1 | 1) {
   view.value = (view.value + dir + 4) % 4
   targetYaw -= dir * (Math.PI / 2) // turning right = clockwise = negative yaw
   hovered.value = null
+  selected.value = null // the sheet belongs to the wall you leave
 }
 
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') selected.value = null
-  else if (selected.value) return
   else if (e.key === 'ArrowLeft') turn(-1)
   else if (e.key === 'ArrowRight') turn(1)
 }
@@ -41,80 +50,129 @@ useScene(host, ({ scene, camera, canvas }) => {
   const th = props.room.theme
   scene.background = new THREE.Color(0x111111)
   camera.position.set(0, 1.6, 3.5) // walks in from the door on arrival
-  scene.add(hallShell(ROOM, 4, ROOM, th.wall, th.floor))
-  scene.add(new THREE.HemisphereLight(th.light, th.floor, 1.2))
+  scene.environmentIntensity = LIGHTING.env.room
+  const decor = stage.build(scene, props.room) // shell, light, decor of this room's interior design
 
-  // Shared Greek decor in the room's colours: corner columns and an accent frieze under the ceiling.
-  const m = marble()
-  for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    const c = column(4, 0.25, m)
-    c.position.set(x * (ROOM / 2 - 0.4), 0, z * (ROOM / 2 - 0.4))
-    scene.add(c)
-  }
-  const accent = new THREE.MeshStandardMaterial({ color: th.accent, roughness: 0.5 })
-  for (const [w, d, x, z] of [[ROOM, 0.1, 0, -ROOM / 2], [ROOM, 0.1, 0, ROOM / 2], [0.1, ROOM, -ROOM / 2, 0], [0.1, ROOM, ROOM / 2, 0]] as const) {
-    scene.add(box(w, 0.3, d, accent, x, 3.6, z))
-  }
-
-  // Exit door on the +z wall, facing into the room.
-  const door = doorway(th.door, th.accent, 'Sortie')
-  door.position.set(0, 0, ROOM / 2 - 0.3)
+  // Exit on the +z wall, facing into the room: industrial roll-up door at the end of a red carpet.
+  const garage = garageDoor()
+  const door = garage.object
+  door.scale.setScalar(stage.doorScale)
+  door.position.set(0, 0, ROOM / 2 - 0.02)
   door.rotation.y = Math.PI
   door.userData.pick = 'exit'
   scene.add(door)
+  const carpetStart = Math.max(1, ROOM / 2 - 9) // out of the way when looking at the side walls
+  const carpet = redCarpet(ROOM / 2 - carpetStart - 0.6 * stage.doorScale, 1.3 * stage.doorScale)
+  carpet.position.z = carpetStart
+  scene.add(carpet)
+  leave = () => garage.open(() => emit('exit'))
 
-  // Exhibits: on pedestals in front of each wall, spread sideways.
-  type Live = { holder: THREE.Group; model: Model; exhibit: Exhibit; phase: number }
+  // Exhibits: each on its own stand in front of its wall. Placement, stand and effects come from
+  // exhibit.display, falling back to the stage's defaults (a row of pedestals).
+  type Live = { holder: THREE.Group; model: Model; exhibit: Exhibit; phase: number; fx: Fx; top: number; base: number; show: ReturnType<typeof presentation>; stand: Stand }
   const live: Live[] = []
   props.room.walls.forEach((wall, w) => {
-    const yaw = Math.PI / 2 - (w * Math.PI) / 2 // view 0 → +π/2 (looking -x), 1 → 0, 2 → -π/2
-    const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw))
-    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw))
+    const { yaw, fwd, right } = wallFrame(w)
     wall.exhibits.forEach((exhibit, j) => {
-      const pos = fwd.clone().multiplyScalar(3.4).addScaledVector(right, (j - (wall.exhibits.length - 1) / 2) * 2.6)
-      const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 1, 32), marble(0xf6f2ea))
-      pedestal.position.set(pos.x, 0.5, pos.z)
-      scene.add(pedestal)
+      const d = exhibit.display ?? {}
+      const kind = d.stand ?? 'plinth'
+      const fx: Fx = { ...stage.fx(kind), ...d.fx }
+      const radius = d.radius ?? 0.55
+      const [side, depth] = d.at ?? [(j - (wall.exhibits.length - 1) / 2) * 2.6, 3.4]
+      const pos = fwd.clone().multiplyScalar(depth).addScaledVector(right, side)
 
-      const model = buildModel[exhibit.model]()
+      const stand = stage.stand(kind, radius, props.room)
+      stand.object.position.copy(pos)
+      stand.object.rotation.y = yaw
+      scene.add(stand.object)
+      const show = presentation(fx, radius)
+      show.object.position.set(pos.x, stand.top, pos.z)
+      scene.add(show.object)
+      if (stage.plaque) {
+        const pl = plaque(exhibit.name, stage.plaque.style, stage.plaque.post)
+        pl.position.copy(pos).addScaledVector(fwd, -0.3).addScaledVector(right, radius + 0.45) // beside the stand, never in front of the object
+        pl.rotation.y = yaw
+        scene.add(pl)
+      }
+
+      const model: Model = exhibit.model ? buildModel[exhibit.model]() : { object: new THREE.Group() }
       const holder = new THREE.Group().add(model.object)
-      holder.position.set(pos.x, 1.05, pos.z)
+      const base = d.scale ?? 1
+      holder.scale.setScalar(base)
+      holder.position.set(pos.x, stand.top + fx.lift, pos.z)
       holder.userData.pick = exhibit
       scene.add(holder)
 
-      const spot = new THREE.SpotLight(th.light, 25, 6, 0.45, 0.5)
-      spot.position.set(pos.x - fwd.x * 0.8, 3.9, pos.z - fwd.z * 0.8)
+      // Spotlight from the ceiling, just in front of the object, its cone sized to the stand.
+      const h = stage.height - 0.1
+      const spot = new THREE.SpotLight(th.light, fx.light, stage.height * 1.8, Math.min(0.75, Math.atan((radius + 0.9) / (h - stand.top))), 0.6)
+      spot.castShadow = stage.shadows
+      spot.userData.dynamicShadow = true // the exhibit spins under it
+      spot.shadow.mapSize.set(512, 512)
+      spot.position.set(pos.x - fwd.x * (radius + 0.25), h, pos.z - fwd.z * (radius + 0.25))
       spot.target = holder
       scene.add(spot)
-      live.push({ holder, model, exhibit, phase: j * 1.7 + w })
+      const entry: Live = { holder, model, exhibit, phase: j * 1.7 + w, fx, top: stand.top, base, show, stand }
+      live.push(entry)
+      const asset = assets[exhibit.id]
+      if (asset)
+        loadAsset(asset).then(
+          (m) => {
+            if (disposed) return
+            holder.remove(entry.model.object)
+            holder.add(m.object)
+            entry.model = m
+          },
+          (err) => console.warn(`[assets] ${exhibit.id}: ${asset.src} not loaded, built-in model kept`, err),
+        )
     })
   })
 
-  const pickables = [...live.map((l) => l.holder), door]
+  // 3D arrows to the neighbouring walls, carried by the camera (it must be in the scene for them to render).
+  scene.add(camera)
+  const arrows = navArrows(camera, th.accent)
+  const relabel = () => arrows.label(title(leftView.value), title(rightView.value))
+  relabel()
+  watch(view, relabel)
+  let arrowHover: -1 | 0 | 1 = 0
+
+  const pickables = [...arrows.objects, ...live.map((l) => l.holder), door]
   canvas.addEventListener('pointermove', (e) => {
     mouse.x = e.clientX
     mouse.y = e.clientY
-    const p = pickAt<Exhibit | 'exit'>(e, camera, pickables)
-    hovered.value = p && p !== 'exit' ? p : null
+    const p = pickAt<Exhibit | 'exit' | -1 | 1>(e, camera, pickables)
+    arrowHover = p === -1 || p === 1 ? p : 0
+    hovered.value = p && typeof p === 'object' ? p : null
     canvas.style.cursor = p ? 'pointer' : 'default'
   })
   canvas.addEventListener('click', (e) => {
+    const p = pickAt<Exhibit | 'exit' | -1 | 1>(e, camera, pickables)
+    if (p === -1 || p === 1) {
+      arrows.press(p)
+      turn(p)
+    }
     // Use what the tooltip shows: the model may have spun out from under the cursor since the last move.
-    if (hovered.value) selected.value = hovered.value
-    else if (pickAt(e, camera, [door]) === 'exit') emit('exit')
+    else if (hovered.value) selected.value = hovered.value
+    else if (p === 'exit') leave()
+    else selected.value = null // click on empty space closes the sheet
   })
 
-  const doorPanel = door.userData.panel as THREE.MeshStandardMaterial
   return (t, dt) => {
     camera.position.z += (0 - camera.position.z) * Math.min(1, dt * 2)
     camera.rotation.y += (targetYaw - camera.rotation.y) * Math.min(1, dt * 5)
-    doorPanel.emissiveIntensity = view.value === DOOR ? 0.2 + 0.1 * Math.sin(t * 3) : 0
+    garage.update(dt)
+    decor?.(t)
+    arrows.update(dt, arrowHover)
     for (const l of live) {
-      l.holder.rotation.y = t * 0.5 + l.phase // spin on itself
-      l.holder.position.y = 1.05 + 0.05 * Math.sin(t * 1.5 + l.phase) // gentle float
-      const s = THREE.MathUtils.lerp(l.holder.scale.x, hovered.value === l.exhibit || selected.value === l.exhibit ? 1.15 : 1, dt * 8)
-      l.holder.scale.setScalar(s)
-      l.model.update?.(t)
+      const { fx } = l
+      const active = hovered.value === l.exhibit || selected.value === l.exhibit
+      const lift = fx.lift + fx.float * Math.sin(t * fx.floatSpeed + l.phase)
+      l.holder.rotation.y = t * fx.spin + l.phase
+      l.holder.position.y = l.top + lift
+      l.holder.scale.setScalar(THREE.MathUtils.lerp(l.holder.scale.x, l.base * (active ? fx.hoverScale : 1), dt * 8))
+      l.model.update?.(t, active)
+      l.show.update(lift, active)
+      l.stand.update?.(t)
     }
   }
 })
@@ -129,20 +187,12 @@ useScene(host, ({ scene, camera, canvas }) => {
       <p>{{ view === DOOR ? 'Porte de sortie' : `Mur ${view + 1}/3 · ${title(view)}` }}</p>
     </header>
 
-    <button class="hud nav left" @click="turn(-1)">← {{ title(leftView) }}</button>
-    <button class="hud nav right" @click="turn(1)">{{ title(rightView) }} →</button>
-
     <footer class="hud bottom">
       <template v-if="view === DOOR">
-        <button class="exit" @click="emit('exit')">Retour au hall</button>
+        <button class="exit" @click="leave()">Retour à la galerie</button>
       </template>
       <template v-else>
-        <p class="hint">Survolez un objet pour le découvrir, cliquez pour tout savoir.</p>
-        <div class="chips">
-          <button v-for="ex in currentExhibits" :key="ex.id" @click="selected = ex" @focus="hovered = ex" @blur="hovered = null">
-            {{ ex.name }}
-          </button>
-        </div>
+        <p v-if="!selected" class="hint">Survolez un objet pour le découvrir, cliquez pour tout savoir.</p>
       </template>
     </footer>
 
@@ -151,14 +201,19 @@ useScene(host, ({ scene, camera, canvas }) => {
       <span>{{ hovered.teaser }}</span>
     </div>
 
-    <aside v-if="selected" class="panel" role="dialog" aria-modal="true" :aria-label="selected.name">
-      <button class="close" aria-label="Fermer" @click="selected = null">×</button>
-      <h2>{{ selected.name }}</h2>
-      <p>{{ selected.description }}</p>
-      <ul>
-        <li v-for="f in selected.facts" :key="f">{{ f }}</li>
-      </ul>
-    </aside>
+    <Transition name="sheet">
+      <aside v-if="selected" :key="selected.id" class="sheet" role="dialog" :aria-label="selected.name">
+        <button class="close" aria-label="Fermer" @click="selected = null">×</button>
+        <h2>{{ selected.name }}</h2>
+        <p class="teaser">{{ selected.teaser }}</p>
+        <div class="body">
+          <p>{{ selected.description }}</p>
+          <ul>
+            <li v-for="f in selected.facts" :key="f">{{ f }}</li>
+          </ul>
+        </div>
+      </aside>
+    </Transition>
   </div>
 </template>
 
@@ -171,16 +226,19 @@ useScene(host, ({ scene, camera, canvas }) => {
 .top p { margin: 4px 0 0; opacity: 0.9; }
 button { font: inherit; cursor: pointer; border: none; border-radius: 999px; padding: 10px 18px; background: #000a; color: #fff; backdrop-filter: blur(6px); }
 button:hover, button:focus-visible { background: #000d; outline: 2px solid #fff8; }
-.nav { top: 50%; transform: translateY(-50%); }
-.left { left: 16px; }
-.right { right: 16px; }
 .bottom { bottom: 16px; left: 50%; transform: translateX(-50%); text-align: center; }
 .hint { margin: 0 0 8px; text-shadow: 0 1px 4px #000; }
-.chips { display: flex; gap: 8px; justify-content: center; }
 .exit { background: var(--accent); font-size: 1.1rem; padding: 14px 28px; }
 .tooltip { position: fixed; z-index: 2; pointer-events: none; display: flex; flex-direction: column; gap: 2px; max-width: 260px; padding: 8px 12px; border-radius: 8px; background: #000c; font-size: 0.9rem; }
-.panel { position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; width: min(420px, 100%); overflow-y: auto; padding: 32px 28px; box-sizing: border-box; background: #14161ae8; backdrop-filter: blur(8px); line-height: 1.5; }
-.panel h2 { margin-top: 0; }
-.panel li { margin: 6px 0; }
-.close { position: absolute; top: 12px; right: 12px; padding: 4px 12px; font-size: 1.4rem; }
+.sheet { position: absolute; z-index: 3; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(760px, calc(100% - 24px)); max-height: 38vh; display: flex; flex-direction: column; box-sizing: border-box; padding: 18px 22px 14px; border-radius: 14px; border: 1px solid #ffffff1a; background: #121418d9; backdrop-filter: blur(10px); box-shadow: 0 10px 40px #0008; line-height: 1.5; }
+.sheet h2 { margin: 0 40px 0 0; font-size: 1.2rem; }
+.sheet .teaser { margin: 2px 0 8px; opacity: 0.7; font-size: 0.9rem; }
+.sheet .body { overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
+.sheet .body p { margin: 0 0 8px; }
+.sheet ul { margin: 0; padding-left: 18px; }
+.sheet li { margin: 4px 0; }
+.close { position: absolute; top: 10px; right: 10px; padding: 2px 11px; font-size: 1.3rem; }
+.sheet-enter-active, .sheet-leave-active { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease; }
+.sheet-enter-from, .sheet-leave-to { transform: translate(-50%, 24px); opacity: 0; }
+@media (max-width: 600px) { .sheet { bottom: 0; width: 100%; border-radius: 14px 14px 0 0; max-height: 45vh; } }
 </style>
