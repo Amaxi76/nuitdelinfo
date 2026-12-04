@@ -6,6 +6,7 @@ const repoRoot = resolve(frontendDir, '..')
 
 export default defineConfig({
   root: repoRoot,
+  cacheDir: resolve(frontendDir, 'node_modules/.vite'),
   resolve: {
     alias: {
       '~': resolve(frontendDir, 'app'),
@@ -19,6 +20,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
+      reportsDirectory: resolve(frontendDir, 'coverage'),
       include: ['frontend/app/**/*.ts'],
     },
   },
