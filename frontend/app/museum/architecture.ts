@@ -70,7 +70,9 @@ export function sign(text: string, w: number, h: number, st: SignStyle = {}) {
   const lines = text.split('\n')
   const font = st.font ?? `600 SIZEpx 'Cormorant Garamond', 'Trajan Pro', Georgia, 'Times New Roman', serif`
   let size = (c.height / lines.length) * 0.78
-  const setFont = () => (g.font = font.replace('SIZE', String(size)))
+  const setFont = () => {
+    g.font = font.replace('SIZE', String(size))
+  }
   setFont()
   while (Math.max(...lines.map((l) => g.measureText(l).width)) > c.width * 0.92) {
     size *= 0.94

@@ -88,7 +88,9 @@ useScene(host, ({ scene, camera, canvas }) => {
     hoverDoor.value = !entering && pickAt(e, camera, [door]) === 'door'
     canvas.style.cursor = hoverDoor.value ? 'pointer' : 'default'
   })
-  canvas.addEventListener('click', (e) => pickAt(e, camera, [door]) && enter())
+  canvas.addEventListener('click', (e) => {
+    if (pickAt(e, camera, [door])) enter()
+  })
 
   return (t) => {
     now = t

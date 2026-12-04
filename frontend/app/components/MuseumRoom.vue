@@ -29,7 +29,9 @@ const host = ref<HTMLDivElement>()
 
 let targetYaw = 0
 let disposed = false
-onBeforeUnmount(() => (disposed = true))
+onBeforeUnmount(() => {
+  disposed = true
+})
 let leave = () => emit('exit') // replaced once the door exists: it rolls up first
 function turn(dir: -1 | 1) {
   view.value = (view.value + dir + 4) % 4

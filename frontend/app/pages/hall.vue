@@ -37,7 +37,9 @@ let auto: { to: THREE.Vector3; onArrive?: () => void } | null = { to: new THREE.
 let leaving = false
 
 const keys = new Set<string>()
-const faceEntrances = () => (targetYaw = Math.round(targetYaw / (Math.PI * 2)) * Math.PI * 2)
+const faceEntrances = () => {
+  targetYaw = Math.round(targetYaw / (Math.PI * 2)) * Math.PI * 2
+}
 
 function goTo(i: number) {
   if (leaving) return
@@ -100,7 +102,10 @@ useScene(host, ({ scene, camera, canvas }) => {
   floor.position.set(midX, 0, DEPTH / 2)
   floor.userData.noCast = true
   scene.add(floor)
-  const shell = (m: THREE.Mesh) => ((m.userData.noCast = true), m)
+  const shell = (m: THREE.Mesh) => {
+    m.userData.noCast = true
+    return m
+  }
   scene.add(shell(box(len, HEIGHT, 0.6, stone, midX, HEIGHT / 2, -0.3)))
   scene.add(shell(box(len, HEIGHT, 0.6, stone, midX, HEIGHT / 2, DEPTH + 0.3)))
   scene.add(shell(box(0.6, HEIGHT, DEPTH, stone, X_MIN - 3.3, HEIGHT / 2, DEPTH / 2)))
