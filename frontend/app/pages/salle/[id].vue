@@ -11,5 +11,6 @@ const exit = () => navigateTo({ path: '/hall', query: { salle: room!.id } })
   <MuseumRoom v-if="room!.walls" :room="room!" @exit="exit" />
   <MemeArcade v-else-if="room!.arcade" :room="room!" @exit="exit" />
   <CookieLab v-else-if="room!.cookieLab" :room="room!" @exit="exit" />
+  <CasinoRoom v-else-if="room!.casino" :room="room!" @exit="exit" />
   <ToiletRoom v-else :room="room!" @exit="exit" />
 </template>

@@ -7,7 +7,7 @@ export type ModelKind =
   | 'discus' | 'halteres' | 'football'
   | 'smartphone' | 'chip' | 'drone'
   | 'cookie' | 'macarons' | 'chocolateBar' | 'labCookie'
-  | 'roulette' | 'dice' | 'chips'
+  | 'roulette'
   | 'toilet' | 'paperRoll' | 'faucet' | 'shellToilet'
   | 'cursor' | 'modem' | 'emoji'
   | 'supra' | 'delorean' | 'f1' | 'amphibious' | 'flyingCar' | 'inflatableCar'
@@ -377,33 +377,6 @@ function die(size: number) {
   }
   return g
 }
-function dice(): Model {
-  const a = die(0.3)
-  a.position.set(-0.2, 0.45, 0)
-  a.rotation.set(0.3, 0.5, 0.1)
-  const b = die(0.3)
-  b.position.set(0.22, 0.45, 0.05)
-  b.rotation.set(-0.4, 1.1, 0.6)
-  return { object: new THREE.Group().add(a, b), update: (t) => (a.rotation.x = 0.3 + t * 0.7) }
-}
-
-function chips(): Model {
-  const g = new THREE.Group()
-  const colors = [0x9e1b1b, 0x1b4f9e, 0x167a3a, 0x141414]
-  colors.forEach((c, k) => {
-    const edge = drawnTex(`chipEdge${c}`, 256, (cx, s) => {
-      cx.fillStyle = '#' + c.toString(16).padStart(6, '0')
-      cx.fillRect(0, 0, s, s)
-      cx.fillStyle = '#f4ead2'
-      for (let i = 0; i < 8; i++) cx.fillRect((i * s) / 8, 0, s / 24, s)
-    })
-    const m = new THREE.MeshStandardMaterial({ map: edge, roughness: 0.35 })
-    const n = 4 + k * 2
-    for (let i = 0; i < n; i++) g.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.035, 40), m, -0.3 + k * 0.2, 0.28 + i * 0.037, (k % 2) * 0.1))
-  })
-  return { object: g }
-}
-
 // ——— Commodités ———
 function toilet(): Model {
   const g = new THREE.Group()
@@ -521,8 +494,6 @@ export const buildModel: Record<ModelKind, () => Model> = {
   macarons,
   chocolateBar,
   roulette,
-  dice,
-  chips,
   toilet,
   paperRoll,
   faucet,

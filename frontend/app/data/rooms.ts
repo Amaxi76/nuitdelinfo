@@ -29,7 +29,7 @@ export interface Theme {
 
 // A room has 3 exhibit walls (left, front, right) and the exit door behind the visitor,
 // or no walls: then it is the meme arcade (MemeArcade.vue) when `arcade` is set, the cookie lab (CookieLab.vue)
-// when `cookieLab` is set, else the toilet rotunda (ToiletRoom.vue).
+// when `cookieLab` is set, the casino (CasinoRoom.vue) when `casino` is set, else the toilet rotunda (ToiletRoom.vue).
 // Its entrance in the gallery is built by facades[facade].
 export interface Room {
   id: string
@@ -41,6 +41,7 @@ export interface Room {
   walls?: [left: Wall, front: Wall, right: Wall]
   arcade?: boolean
   cookieLab?: boolean
+  casino?: boolean
 }
 
 export const museumName = "Musée de l'Agora"
@@ -330,53 +331,10 @@ export const rooms: Room[] = [
   {
     id: 'jeux',
     name: 'Le Palais des Jeux et des Grandes Chances',
-    intro: 'Roulette, dés et jetons : le hasard, le luxe et l’art de jouer.',
+    intro: 'Un casino de velours et d’or : la grande table de blackjack et son coach IA, la légende du vieil homme et les reliques de la chance.',
     facade: 'casino',
     theme: { wall: 0x2a1418, floor: 0x14100e, accent: 0xd4af37, door: 0x5a0f16, light: 0xffe2b0 },
-    walls: [
-      {
-        title: 'La roulette',
-        exhibits: [
-          {
-            id: 'roulette',
-            name: 'Roulette européenne',
-            teaser: '37 cases, un seul zéro',
-            description:
-              "La roulette européenne compte 37 cases, de 0 à 36. Le zéro unique a été introduit en 1843 par François et Louis Blanc à Bad Homburg ; François Blanc dirigea ensuite le Casino de Monte-Carlo, ouvert en 1863.",
-            facts: ['37 cases numérotées de 0 à 36', 'Zéro unique : frères Blanc, 1843', 'Casino de Monte-Carlo : 1863'],
-            model: 'roulette',
-          },
-        ],
-      },
-      {
-        title: 'Les dés',
-        exhibits: [
-          {
-            id: 'des',
-            name: 'Paire de dés',
-            teaser: 'Le plus vieux jeu de hasard',
-            description:
-              "Les dés font partie des plus anciens objets de jeu connus : certains, retrouvés en Iran, ont environ 5 000 ans. Sur un dé à six faces classique, les faces opposées totalisent toujours sept.",
-            facts: ['Parmi les plus anciens : environ 5 000 ans', 'Faces opposées : total de 7', '36 combinaisons possibles avec deux dés'],
-            model: 'dice',
-          },
-        ],
-      },
-      {
-        title: 'Les jetons',
-        exhibits: [
-          {
-            id: 'jetons',
-            name: 'Jetons de casino',
-            teaser: 'La monnaie des tables de jeu',
-            description:
-              "Aux tables, l'argent liquide est échangé contre des jetons dont la couleur indique la valeur. Ils accélèrent le jeu, simplifient le comptage et portent des motifs de sécurité contre la contrefaçon.",
-            facts: ['La couleur indique la valeur', 'Plus rapides à compter que des billets', 'Motifs et puces contre la contrefaçon'],
-            model: 'chips',
-          },
-        ],
-      },
-    ],
+    casino: true, // 4-view casino with a playable blackjack table, see components/CasinoRoom.vue and data/casino.ts
   },
   {
     id: 'commodites',
