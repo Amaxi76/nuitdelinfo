@@ -6,7 +6,6 @@ import { loadAsset } from '~/museum/assets'
 import { assets } from '~/data/assets'
 import { garageDoor, redCarpet } from '~/museum/garage'
 import { LIGHTING } from '~/museum/lighting'
-import { navArrows } from '~/museum/navArrows'
 import { plaque, presentation, wallFrame, type Fx, type Stand } from '~/museum/scenography'
 import { stages } from '~/museum/stages'
 
@@ -19,9 +18,7 @@ const walls = props.room.walls! // wall-less rooms use ToiletRoom
 const stage = stages[props.room.stage ?? 'classic']
 const ROOM = stage.size // square room, metres
 const view = ref(1)
-const title = (v: number) => (v === DOOR ? 'Sortie' : walls[v]!.title)
-const leftView = computed(() => (view.value + 3) % 4)
-const rightView = computed(() => (view.value + 1) % 4)
+const title = (v: number) => (v === DOOR ? 'la sortie' : walls[v]!.title)
 
 const hovered = shallowRef<Exhibit | null>(null) // shallow: compared by identity with the raw exhibit in the render loop
 const selected = shallowRef<Exhibit | null>(null)
@@ -210,38 +207,24 @@ useScene(host, ({ scene, camera, canvas }) => {
     })
   })
 
-  // 3D arrows to the neighbouring walls, carried by the camera (it must be in the scene for them to render).
-  scene.add(camera)
-  const arrows = navArrows(camera, th.accent)
-  const relabel = () => arrows.label(title(leftView.value), title(rightView.value))
-  relabel()
-  watch(view, relabel)
-  let arrowHover: -1 | 0 | 1 = 0
-
-  const pickables = [...arrows.objects, ...live.map((l) => l.holder), door]
+  const pickables = [...live.map((l) => l.holder), door]
   canvas.addEventListener('pointermove', (e) => {
     if (computerZoomed.value || computerModalOpen.value) {
       hovered.value = null
-      arrowHover = 0
       canvas.style.cursor = 'default'
       return
     }
     mouse.x = e.clientX
     mouse.y = e.clientY
-    const p = pickAt<Exhibit | 'exit' | -1 | 1>(e, camera, pickables)
-    arrowHover = p === -1 || p === 1 ? p : 0
+    const p = pickAt<Exhibit | 'exit'>(e, camera, pickables)
     hovered.value = p && typeof p === 'object' ? p : null
     canvas.style.cursor = p ? 'pointer' : 'default'
   })
   canvas.addEventListener('click', (e) => {
     if (computerZoomed.value || computerModalOpen.value) return
-    const p = pickAt<Exhibit | 'exit' | -1 | 1>(e, camera, pickables)
-    if (p === -1 || p === 1) {
-      arrows.press(p)
-      turn(p)
-    }
+    const p = pickAt<Exhibit | 'exit'>(e, camera, pickables)
     // Use what the tooltip shows: the model may have spun out from under the cursor since the last move.
-    else if (hovered.value) {
+    if (hovered.value) {
       if (hovered.value.action === 'decathlon-computer') openComputer()
       else selected.value = hovered.value
     } else if (p && typeof p === 'object') {
@@ -264,10 +247,8 @@ useScene(host, ({ scene, camera, canvas }) => {
     camera.rotation.y += (targetYaw - camera.rotation.y) * Math.min(1, dt * 5)
     camera.rotation.x += (camTargetPitch - camera.rotation.x) * Math.min(1, dt * 5)
 
-    for (const a of arrows.objects) a.visible = !computerZoomed.value
     exitCtrl.update(dt)
     decor?.(t)
-    arrows.update(dt, arrowHover)
     for (const l of live) {
       const { fx } = l
       const active = hovered.value === l.exhibit || selected.value === l.exhibit || (computerZoomed.value && l.exhibit.action === 'decathlon-computer')
@@ -287,19 +268,9 @@ useScene(host, ({ scene, camera, canvas }) => {
   <div :class="['room', room.stage ?? 'classic']" :style="{ '--accent': '#' + room.theme.accent.toString(16).padStart(6, '0') }">
     <div ref="host" class="canvas" />
 
-    <header v-if="!computerModalOpen" class="hud top">
-      <h1>{{ room.name }}</h1>
-      <p>{{ view === DOOR ? 'Porte de sortie' : `Mur ${view + 1}/3 · ${title(view)}` }}</p>
-    </header>
-
-    <footer v-if="!computerModalOpen" class="hud bottom">
-      <template v-if="view === DOOR">
-        <button class="exit" @click="leave()">Retour à la galerie</button>
-      </template>
-      <template v-else>
-        <p v-if="!selected" class="hint">Survolez un objet pour le découvrir, cliquez pour tout savoir.</p>
-      </template>
-    </footer>
+    <NavChevrons v-if="!computerZoomed" :prev="`Vers ${title((view + 3) % 4)}`" :next="`Vers ${title((view + 1) % 4)}`" @turn="turn" />
+    <!-- The door is clickable in 3D; this button only shows on keyboard focus. -->
+    <button v-if="view === DOOR" class="exit sr-focus" @click="leave()">Retour à la galerie</button>
 
     <div v-if="hovered && !selected && !computerZoomed" class="tooltip" :style="{ left: mouse.x + 16 + 'px', top: mouse.y + 16 + 'px' }">
       <strong>{{ hovered.name }}</strong>
@@ -335,17 +306,10 @@ useScene(host, ({ scene, camera, canvas }) => {
 <style scoped>
 .room { position: fixed; inset: 0; font-family: system-ui, sans-serif; color: #fff; }
 .canvas { position: absolute; inset: 0; }
-.hud { position: absolute; z-index: 1; }
-.top { top: 16px; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 1px 4px #000a; pointer-events: none; }
-.top h1 { margin: 0; font-size: 1.4rem; }
-.top p { margin: 4px 0 0; opacity: 0.9; }
-.room.sportGallery .top { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px); padding: 10px 22px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); text-shadow: none; }
-.room.sportGallery .hint { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px); padding: 8px 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); text-shadow: none; font-size: 0.92rem; }
 button { font: inherit; cursor: pointer; border: none; border-radius: 999px; padding: 10px 18px; background: #000a; color: #fff; backdrop-filter: blur(6px); }
 button:hover, button:focus-visible { background: #000d; outline: 2px solid #fff8; }
-.bottom { bottom: 16px; left: 50%; transform: translateX(-50%); text-align: center; }
-.hint { margin: 0 0 8px; text-shadow: 0 1px 4px #000; }
-.exit { background: var(--accent); font-size: 1.1rem; padding: 14px 28px; }
+.exit { position: absolute; z-index: 1; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--accent); font-size: 1.1rem; padding: 14px 28px; }
+.sr-focus:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tooltip { position: fixed; z-index: 2; pointer-events: none; display: flex; flex-direction: column; gap: 2px; max-width: 260px; padding: 8px 12px; border-radius: 8px; background: #000c; font-size: 0.9rem; }
 .sheet { position: absolute; z-index: 3; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(760px, calc(100% - 24px)); max-height: 38vh; display: flex; flex-direction: column; box-sizing: border-box; padding: 18px 22px 14px; border-radius: 14px; border: 1px solid #ffffff1a; background: #121418d9; backdrop-filter: blur(10px); box-shadow: 0 10px 40px #0008; line-height: 1.5; }
 .sheet h2 { margin: 0 40px 0 0; font-size: 1.2rem; }

@@ -9,11 +9,11 @@ export type ModelKind =
   | 'roulette'
   | 'toilet' | 'paperRoll' | 'faucet'
   | 'cursor' | 'modem' | 'emoji'
-  | 'supra' | 'delorean' | 'f1' | 'amphibious' | 'flyingCar' | 'inflatableCar'
+  | 'delorean' | 'amphibious' | 'flyingCar' | 'inflatableCar'
   | 'labCookie' | 'shellToilet'
 
 export type FacadeKind = 'sports' | 'tech' | 'automobile' | 'cookie' | 'casino' | 'toilets' | 'memes'
-export type StageKind = 'classic' | 'showroom' | 'sportGallery'
+export type StageKind = 'classic' | 'sportGallery'
 export type StandKind = 'plinth' | 'platform' | 'pool' | 'paddock' | 'none'
 
 export interface FxConfig {
@@ -45,6 +45,14 @@ export interface Exhibit {
   model?: ModelKind
   display?: Display
   action?: 'decathlon-computer'
+  car?: CarSheet // shown on the car showroom's TV screen
+}
+
+export interface CarSheet {
+  maker: string
+  line: string
+  year: string
+  specs: [label: string, value: string][]
 }
 
 export interface Wall {
@@ -71,6 +79,8 @@ export interface Room {
   arcade?: boolean
   cookieLab?: boolean
   casino?: boolean
+  techLab?: boolean // salle 2: holographic carousel of 6 artefacts (app/data/techLab.ts)
+  carShowroom?: boolean // walls hold cars only; shown one at a time on a podium
 }
 
 export interface ExhibitRef {

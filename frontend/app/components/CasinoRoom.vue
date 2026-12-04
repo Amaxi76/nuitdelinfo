@@ -6,7 +6,6 @@ import { box, cyl, hallShell, sign } from '~/museum/architecture'
 import { LIGHTING } from '~/museum/lighting'
 import { M, drawnTex } from '~/museum/materials'
 import { buildModel } from '~/museum/models'
-import { navArrows } from '~/museum/navArrows'
 import { casinoAudio } from '~/museum/casinoAudio'
 import * as BJ from '~/museum/blackjack'
 
@@ -41,6 +40,11 @@ const closeBtn = ref<HTMLButtonElement>()
 const audio = casinoAudio()
 watch(muted, (m) => audio.setMuted(m))
 let disposed = false
+// Exit: the doors swing open on their hinges, then the visitor goes back to the hall.
+let doorT = -1
+const leave = () => {
+  if (doorT < 0) doorT = 0
+}
 onBeforeUnmount(() => {
   disposed = true
   audio.dispose()
@@ -1054,15 +1058,21 @@ useScene(host, ({ scene, camera, canvas }) => {
   // ——— Behind: the Las Vegas exit door ———
   const door = new THREE.Group()
   const lacquer = new THREE.MeshPhysicalMaterial({ color: 0x6a0a14, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06 })
-  door.add(box(3.6, 4.3, 0.3, gold, 0, 2.15, -0.1), box(3.0, 3.6, 0.1, M.matte(0x0a0606), 0, 1.8, 0.02))
-  for (const s of [-1, 1]) {
-    door.add(box(1.42, 3.5, 0.1, lacquer, s * 0.73, 1.75, 0.08))
-    const inlay = box(1.0, 1.0, 0.02, gold, s * 0.73, 2.3, 0.14)
+  // The opening glows warm like the hall beyond, seen once the doors swing open.
+  door.add(box(3.6, 4.3, 0.3, gold, 0, 2.15, -0.1), box(3.0, 3.6, 0.1, M.light(0xffe0b0, LIGHTING.backlight), 0, 1.8, 0.02))
+  // Two leaves filling the 3.0 x 3.6 opening exactly, each hung on a hinge at the frame's outer edge.
+  const leaves = [-1, 1].map((s) => {
+    const leaf = new THREE.Group()
+    leaf.position.set(s * 1.5, 0, 0.08)
+    leaf.add(box(1.5, 3.6, 0.1, lacquer, -s * 0.75, 1.8, 0))
+    const inlay = box(1.0, 1.0, 0.02, gold, -s * 0.75, 2.3, 0.06)
     inlay.rotation.z = Math.PI / 4
     inlay.scale.set(0.7, 0.7, 1)
-    door.add(inlay, box(0.9, 0.9, 0.025, lacquer, s * 0.73, 2.3, 0.145).rotateZ(Math.PI / 4).translateZ(0.002))
-    door.add(cyl(0.025, 0.025, 1.2, gold, s * 0.12, 1.5, 0.2, 16))
-  }
+    leaf.add(inlay, box(0.9, 0.9, 0.025, lacquer, -s * 0.75, 2.3, 0.065).rotateZ(Math.PI / 4).translateZ(0.002))
+    leaf.add(cyl(0.025, 0.025, 1.2, gold, -s * 1.38, 1.5, 0.12, 16))
+    door.add(leaf)
+    return { leaf, s }
+  })
   // Marquee bulbs chasing around the frame.
   const bulbA = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffd27a, emissiveIntensity: 2 })
   const bulbB = bulbA.clone()
@@ -1092,12 +1102,6 @@ useScene(host, ({ scene, camera, canvas }) => {
   scene.add(doorSpot, doorSpot.target)
 
   // ——— Navigation and picking ———
-  scene.add(camera)
-  const arrows = navArrows(camera, props.room.theme.accent)
-  const relabel = () => arrows.label(VIEWS[(view.value + 3) % 4]!, VIEWS[(view.value + 1) % 4]!)
-  relabel()
-  watch(view, relabel)
-  let arrowHover: -1 | 0 | 1 = 0
 
   let throwT = -1
   let throwN = 0
@@ -1109,12 +1113,11 @@ useScene(host, ({ scene, camera, canvas }) => {
     audio.chips(0.5)
   }
 
-  const pickables = [...arrows.objects, bj, man, post, lotus, vitPlaque, dieGroup, door]
+  const pickables = [bj, man, post, lotus, vitPlaque, dieGroup, door]
   canvas.addEventListener('pointermove', (e) => {
     mouse.x = e.clientX
     mouse.y = e.clientY
     const p = playing.value || plaque.value ? null : pickAt<Pick>(e, camera, pickables)
-    arrowHover = p === -1 || p === 1 ? p : 0
     hovered.value = typeof p === 'string' ? tips[p]! : null
     canvas.style.cursor = p ? 'pointer' : 'default'
   })
@@ -1122,12 +1125,11 @@ useScene(host, ({ scene, camera, canvas }) => {
     audio.start()
     if (playing.value || plaque.value) return
     const p = pickAt<Pick>(e, camera, pickables)
-    if (p === -1 || p === 1) (arrows.press(p), turn(p))
-    else if (p === 'table') (view.value === TABLE ? sit() : null)
+    if (p === 'table') (view.value === TABLE ? sit() : null)
     else if (p === 'legend') plaque.value = legend
     else if (p === 'artefacts') plaque.value = artefacts
     else if (p === 'vitrine') throwDie()
-    else if (p === 'exit') emit('exit')
+    else if (p === 'exit') leave()
   })
 
   const pitchDown = Math.atan2(ZOOM.y - FY, ZOOM.z - (TZ + 0.75))
@@ -1136,8 +1138,6 @@ useScene(host, ({ scene, camera, canvas }) => {
     camera.position.lerp(playing.value ? ZOOM : CENTER, k)
     camera.rotation.y += (targetYaw - camera.rotation.y) * Math.min(1, dt * 5)
     camera.rotation.x += ((playing.value ? -pitchDown : -0.07) - camera.rotation.x) * k
-    for (const o of arrows.objects) o.visible = !playing.value
-    arrows.update(dt, arrowHover)
 
     for (const m of movers) {
       const s = Math.min(1, dt * m.speed)
@@ -1200,6 +1200,13 @@ useScene(host, ({ scene, camera, canvas }) => {
     const on = Math.floor(t * 4) % 2
     bulbA.emissiveIntensity = on ? 2.4 : 0.4
     bulbB.emissiveIntensity = on ? 0.4 : 2.4
+    if (doorT >= 0 && doorT < 1) {
+      doorT = Math.min(1, doorT + dt / 1.4)
+      // Both leaves swing into the room (the frame and wall are behind them), wide open at ~95°.
+      const a = THREE.MathUtils.smootherstep(doorT, 0, 1) * 1.65
+      for (const { leaf, s } of leaves) leaf.rotation.y = s * a
+      if (doorT === 1) emit('exit')
+    }
     wheel.update?.(t, false)
   }
 })
@@ -1209,10 +1216,8 @@ useScene(host, ({ scene, camera, canvas }) => {
   <div class="room">
     <div ref="host" class="canvas" />
 
-    <header class="hud top">
-      <h1>{{ room.name }}</h1>
-      <p>{{ playing ? 'À la table · jetons virtuels, aucune mise réelle' : VIEWS[view] }}</p>
-    </header>
+    <p v-if="playing" class="hud top">Jetons virtuels, aucune mise réelle</p>
+    <NavChevrons v-else :prev="`Vers ${VIEWS[(view + 3) % 4]}`" :next="`Vers ${VIEWS[(view + 1) % 4]}`" @turn="turn" />
     <button class="mute" :aria-label="muted ? 'Activer le son' : 'Couper le son'" :aria-pressed="muted" @click="muted = !muted">
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
         <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
@@ -1221,17 +1226,10 @@ useScene(host, ({ scene, camera, canvas }) => {
       </svg>
     </button>
 
+    <!-- Table and door are clickable in 3D; these buttons only show on keyboard focus. -->
     <footer v-if="!playing" class="hud bottom">
-      <p class="hint">
-        {{
-          view === TABLE ? 'Cliquez sur la table pour vous asseoir et jouer.'
-          : view === 0 ? 'Cliquez sur le vieil homme ou sa plaque pour lire sa légende.'
-          : view === 2 ? 'Cliquez sur le dé pour le lancer, sur la carte ou la plaque pour tout savoir.'
-          : 'Cliquez sur la porte pour quitter le casino.'
-        }}
-      </p>
-      <button v-if="view === TABLE" class="cta" @click="sit">S'asseoir à la table</button>
-      <button v-else-if="view === DOOR" class="cta" @click="emit('exit')">Retour au hall</button>
+      <button v-if="view === TABLE" class="cta sr-focus" @click="sit">S'asseoir à la table</button>
+      <button v-else-if="view === DOOR" class="cta sr-focus" @click="leave">Retour au hall</button>
     </footer>
 
     <div v-if="hovered && !playing && !plaque" class="tooltip" :style="{ left: mouse.x + 16 + 'px', top: mouse.y + 16 + 'px' }">{{ hovered }}</div>
@@ -1344,8 +1342,8 @@ useScene(host, ({ scene, camera, canvas }) => {
 .canvas { position: absolute; inset: 0; }
 .hud { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); text-align: center; }
 .top { top: 16px; text-shadow: 0 1px 4px #000a; pointer-events: none; }
-.top h1 { margin: 0; font-size: 1.4rem; font-family: Georgia, serif; color: #f4dc8f; }
-.top p { margin: 4px 0 0; opacity: 0.9; }
+.top { margin: 0; font-size: 0.85rem; opacity: 0.75; }
+.sr-focus:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .bottom { bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .hint { margin: 0; text-shadow: 0 1px 4px #000; }
 button { font: inherit; cursor: pointer; border: none; color: #fff; border-radius: 999px; padding: 9px 16px; background: #000a; backdrop-filter: blur(6px); }

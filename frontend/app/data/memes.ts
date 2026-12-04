@@ -2,7 +2,8 @@
 //
 // To plug in the real files, drop them in public/memes/ and fill the matching field:
 //   image: '/memes/images/<id>.webp'   (portrait ~ 5:7; jpg/png/gif/webp all work) — absent: emoji + gradient placeholder
-//   sound: '/memes/sons/<id>.mp3'      (mp3/ogg/wav)                                 — absent: a synthesized 8-bit jingle
+//   sound: '/memes/sons/<id>.mp3'      (mp3/ogg/wav)                                 — absent: silent
+//   video: '/memes/<id>.mp4'           replaces both: shown on the front, its soundtrack plays when the card is centred
 // Texts marked « à compléter » are drafts: replace them with the final ones.
 
 // Front-side animation, implemented as CSS in MemeArcade.vue (one `.fx-<name>` block each).
@@ -19,6 +20,7 @@ export interface Meme {
   effect: MemeEffect
   image?: string
   sound?: string
+  video?: string
   info: [label: string, value: string][] // back: basic facts
   description: string // back: short explanation
 }
@@ -26,6 +28,7 @@ export interface Meme {
 export const memes: Meme[] = [
   {
     id: 'macron-explosion',
+    video: '/memes/macron_explosion.mp4',
     title: 'Macron Explosion',
     quote: '« Macron, explosion ! »',
     emoji: '💥',
@@ -37,6 +40,7 @@ export const memes: Meme[] = [
   },
   {
     id: 'football-change',
+    video: '/memes/1796358026215-kylian-mbappé-x-memes.mp4',
     title: 'Le football il a changé',
     quote: '« Le football il a changé »',
     emoji: '⚽',
@@ -48,6 +52,7 @@ export const memes: Meme[] = [
   },
   {
     id: 'larry',
+    image: '/memes/Larry_le_Malicieux.webp',
     title: 'Larry',
     quote: '« Larry. »',
     emoji: '🧍',
@@ -59,6 +64,7 @@ export const memes: Meme[] = [
   },
   {
     id: 'chaises-caution',
+    video: '/memes/1796358082055-attention-les-chaises,-y-a-le-chèque-de-caution-x-memes.mp4',
     title: 'Attention les chaises',
     quote: '« Attention les chaises, il y a le chèque de caution ! »',
     emoji: '🪑',
@@ -70,6 +76,7 @@ export const memes: Meme[] = [
   },
   {
     id: 'happy-cat',
+    video: '/memes/happyhappyhappycat.mp4',
     title: 'Happy Happy Happy Cat',
     quote: 'Happy happy happy…',
     emoji: '😺',
@@ -81,6 +88,7 @@ export const memes: Meme[] = [
   },
   {
     id: '42',
+    image: '/memes/Answer_to_Life_42.svg.webp',
     title: '42',
     quote: 'La grande question sur la vie, l’univers et le reste',
     emoji: '42',
@@ -92,6 +100,7 @@ export const memes: Meme[] = [
   },
   {
     id: 'jonathan',
+    video: '/memes/jaunathan.mp4',
     title: 'C’est Jonathan',
     quote: '« Qu’est-ce qui est jaune et qui attend ? »',
     emoji: '🟡',
@@ -104,6 +113,7 @@ export const memes: Meme[] = [
   },
   {
     id: 'les-boules',
+    video: '/memes/urios.mp4',
     title: 'J’ai les boules',
     quote: '« Demain j’aurai encore les boules, après-demain j’aurai encore encore les boules »',
     emoji: '🏉',
@@ -115,6 +125,7 @@ export const memes: Meme[] = [
   },
   {
     id: 'monde-mechant',
+    video: '/memes/teddyriner.mp4',
     title: 'Le monde il est méchant',
     quote: '« Le monde il est méchant »',
     emoji: '🥋',
@@ -126,6 +137,7 @@ export const memes: Meme[] = [
   },
   {
     id: 'we-are-charlie-kirk',
+    video: '/memes/charliekirk.mp4',
     title: 'We Are Charlie Kirk',
     quote: '« We are Charlie Kirk »',
     emoji: '📼',

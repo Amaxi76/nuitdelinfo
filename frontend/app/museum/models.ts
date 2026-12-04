@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { M, drawnTex } from './materials'
-import { amphibious, delorean, f1, flyingCar, inflatableCar, supra } from './vehicles'
+import { amphibious, delorean, flyingCar, inflatableCar } from './vehicles'
 import { framedPortrait, sportComputerDesk } from './sportProps'
 
 export type ModelKind =
@@ -12,7 +12,7 @@ export type ModelKind =
   | 'roulette'
   | 'toilet' | 'paperRoll' | 'faucet' | 'shellToilet'
   | 'cursor' | 'modem' | 'emoji'
-  | 'supra' | 'delorean' | 'f1' | 'amphibious' | 'flyingCar' | 'inflatableCar'
+  | 'delorean' | 'amphibious' | 'flyingCar' | 'inflatableCar'
 
 // update(t, active) animates the model's own parts (active = hovered or selected); the room adds spin and float.
 export interface Model {
@@ -585,9 +585,7 @@ export const buildModel: Record<ModelKind, () => Model> = {
   cursor,
   modem,
   emoji,
-  supra,
   delorean,
-  f1,
   amphibious,
   flyingCar,
   inflatableCar,

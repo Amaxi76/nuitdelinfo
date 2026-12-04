@@ -389,6 +389,10 @@ export function buildCookieLabScene(scene: THREE.Scene, camera: THREE.Perspectiv
       const small = new THREE.Mesh(gearGeo(0.4, 8), brass)
       onWall(big, w, s * 4.2, 2.4, 0.12)
       onWall(small, w, s * 4.2 - s * 0.94, 2.6, 0.12)
+      // Phase the teeth so they mesh: big's tooth centre (1/8 pitch) and small's gap centre (5/8 pitch) face each other on the centre line.
+      const toSmall = Math.atan2(0.2, -s * 0.94)
+      big.rotation.z = toSmall - 0.125 * ((Math.PI * 2) / 12)
+      small.rotation.z = toSmall + Math.PI - 0.625 * ((Math.PI * 2) / 8)
       big.userData.dynamic = small.userData.dynamic = true
       gears.push({ mesh: big, speed: 0.4 * s }, { mesh: small, speed: -0.6 * s })
     }

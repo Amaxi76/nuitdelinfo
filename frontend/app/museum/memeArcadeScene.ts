@@ -25,31 +25,6 @@ export function computeCardStyle(rx: number, ry: number, dragging: boolean) {
   }
 }
 
-export function playMemeJingle(actx: AudioContext, i: number): () => void {
-  void actx.resume()
-  const g = actx.createGain()
-  const o = actx.createOscillator()
-  o.type = 'square'
-  o.connect(g).connect(actx.destination)
-  const t0 = actx.currentTime
-  const notes = [0, 4, 7, 12, 7, 4, 12, 16].map((s, n) => s + ((i + n) % 3 === 0 ? -5 : 0))
-  notes.forEach((s, n) => o.frequency.setValueAtTime(196 * 2 ** ((i + s) / 12), t0 + n * 0.12))
-  const end = t0 + notes.length * 0.12
-  g.gain.setValueAtTime(0.05, t0)
-  g.gain.setValueAtTime(0.05, end - 0.03)
-  g.gain.linearRampToValueAtTime(0, end)
-  o.start(t0)
-  o.stop(end)
-  return () => {
-    try {
-      o.stop()
-    } catch {
-      // Oscillator already ended
-    }
-    g.disconnect()
-  }
-}
-
 export function buildMemeArcadeScene(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const bg = 0x0a0614
   scene.background = new THREE.Color(bg)

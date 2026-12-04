@@ -6,24 +6,23 @@ import { garageDoor, redCarpet } from '~/museum/garage'
 import { M, worldUV } from '~/museum/materials'
 import { LIGHTING } from '~/museum/lighting'
 import { facades, type Facade } from '~/museum/facades'
+import { EYE, framing } from '~/museum/hallFraming'
 
 // Gallery layout: entrances side by side along the north wall (z = 0), one bay of BAY metres each,
-// bay i centred on x = i * BAY. The visitor walks in the corridor between z = Z_MIN and z = Z_MAX.
+// bay i centred on x = i * BAY. No free walking: the camera faces the entrances and glides from bay to bay
+// with the side chevrons, at a fixed height, tilt and distance.
 const BAY = 16
 const DEPTH = 18
 const HEIGHT = 14
 const X_MIN = -9
 const X_MAX = (rooms.length - 1) * BAY + 9
-const Z_MIN = 2.2
-const Z_MAX = 14
-const VIEW_Z = 10.5 // from here a 14 m entrance fills the screen width
-const EYE = 1.7
+const VIEW_Z = 10.5 // where the visitor stands (the west exit door is placed on this line)
+const HOP = 0.85 // seconds to glide to the next bay
 
 const route = useRoute()
 const startBay = Math.max(0, rooms.findIndex((r) => r.id === route.query.salle))
 const bay = ref(startBay)
 const room = computed(() => rooms[bay.value]!)
-const hoverDoor = ref(false)
 
 interface TopItem {
   id: string
@@ -78,40 +77,28 @@ async function submitGuestbook() {
   }
 }
 
-// Camera state. Yaw 0 faces the entrances (−z).
-const pos = new THREE.Vector3(startBay * BAY, EYE, route.query.salle ? VIEW_Z - 2 : 13)
-const vel = new THREE.Vector3()
-let yaw = 0
-let pitch = 0.16
-let targetYaw = 0
-let targetPitch = 0.16
-// Autopilot: glides to a spot, then optionally runs onArrive (used for "next room" and for entering).
-let auto: { to: THREE.Vector3; onArrive?: () => void } | null = { to: new THREE.Vector3(startBay * BAY, EYE, VIEW_Z) }
+let glide: { from: number; to: number; t: number; dur: number } | null = null
+let entering: { t: number } | null = null
 let leaving = false
+let x = startBay * BAY
 
-const keys = new Set<string>()
-const faceEntrances = () => {
-  targetYaw = Math.round(targetYaw / (Math.PI * 2)) * Math.PI * 2
-}
-
-function goTo(i: number) {
-  if (leaving) return
-  i = THREE.MathUtils.clamp(i, 0, rooms.length - 1)
-  faceEntrances()
-  targetPitch = 0.16
-  auto = { to: new THREE.Vector3(i * BAY, EYE, VIEW_Z) }
+// Chevrons: next/previous entrance, wrapping around. Ignored while a glide or the entering walk runs.
+function step(dir: -1 | 1) {
+  if (glide || entering || leaving) return
+  const to = (bay.value + dir + rooms.length) % rooms.length
+  const hops = Math.abs(to - bay.value)
+  glide = { from: x, to: to * BAY, t: 0, dur: HOP + 0.18 * (hops - 1) }
+  bay.value = to
 }
 function enter(i = bay.value) {
-  if (leaving) return
-  faceEntrances()
-  targetPitch = 0
+  if (leaving || entering || glide || i !== bay.value) return
+  entering = { t: 0 }
   const go = () => {
     if (leaving) return
     leaving = true
     navigateTo(`/salle/${rooms[i]!.id}`)
   }
-  auto = { to: new THREE.Vector3(i * BAY, EYE, Z_MIN), onArrive: go } // target must stay inside the walk clamp
-  setTimeout(go, 1500) // the walk is cosmetic: on a slow or throttled GPU, go through anyway
+  setTimeout(go, 1100) // the walk to the door is cosmetic: a throttled tab still goes through
 }
 let leaveBy = () => navigateTo('/') // replaced once the door exists: it rolls up first
 function exitMuseum() {
@@ -119,27 +106,16 @@ function exitMuseum() {
 }
 
 function onKeyDown(e: KeyboardEvent) {
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-  if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return
-  if (e.key === 'Enter' || e.code === 'Space') enter()
-  else if (e.code === 'PageUp') goTo(bay.value - 1)
-  else if (e.code === 'PageDown') goTo(bay.value + 1)
-  else keys.add(e.code)
-  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault()
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLButtonElement) return
+  if (e.key === 'Enter') enter()
+  else if (e.key === 'ArrowLeft') step(-1)
+  else if (e.key === 'ArrowRight') step(1)
 }
-const onKeyUp = (e: KeyboardEvent) => keys.delete(e.code)
-const onBlur = () => keys.clear()
 onMounted(() => {
   window.addEventListener('keydown', onKeyDown)
-  window.addEventListener('keyup', onKeyUp)
-  window.addEventListener('blur', onBlur)
   void loadMuseumState()
 })
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeyDown)
-  window.removeEventListener('keyup', onKeyUp)
-  window.removeEventListener('blur', onBlur)
-})
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
 
 const host = ref<HTMLDivElement>()
 useScene(host, ({ scene, camera, canvas }) => {
@@ -236,70 +212,35 @@ useScene(host, ({ scene, camera, canvas }) => {
   sun.shadow.normalBias = 0.04
   scene.add(sun, sun.target)
 
-  // Mouse: drag to look around; a click (no drag) on a door goes through it.
-  let drag: { x: number; y: number; moved: number } | null = null
-  canvas.addEventListener('pointerdown', (e) => {
-    drag = { x: e.clientX, y: e.clientY, moved: 0 }
-    canvas.setPointerCapture(e.pointerId)
-  })
+  // Mouse: hover shows the door is clickable; a click on the entrance in front of you goes in.
   canvas.addEventListener('pointermove', (e) => {
-    if (drag && e.buttons & 1) {
-      const dx = e.clientX - drag.x
-      const dy = e.clientY - drag.y
-      drag.moved += Math.abs(dx) + Math.abs(dy)
-      drag.x = e.clientX
-      drag.y = e.clientY
-      targetYaw -= dx * 0.0032
-      targetPitch = THREE.MathUtils.clamp(targetPitch - dy * 0.0028, -0.6, 0.7)
-      if (drag.moved > 4) auto = auto?.onArrive ? auto : null
-      return
-    }
-    const p = pickAt<number | 'exit'>(e, camera, pickables)
-    hoverDoor.value = p !== null
-    canvas.style.cursor = p !== null ? 'pointer' : 'grab'
+    const p = glide || entering ? null : pickAt<number | 'exit'>(e, camera, pickables)
+    canvas.style.cursor = p === bay.value || p === 'exit' ? 'pointer' : 'default'
   })
-  canvas.addEventListener('pointerup', (e) => {
-    const click = drag && drag.moved < 6
-    drag = null
-    if (!click) return
+  canvas.addEventListener('click', (e) => {
     const p = pickAt<number | 'exit'>(e, camera, pickables)
     if (p === 'exit') exitMuseum()
-    else if (p !== null) enter(p)
+    else if (p === bay.value) enter(p)
   })
 
-  const fwd = new THREE.Vector3()
-  const right = new THREE.Vector3()
-  const want = new THREE.Vector3()
   return (t, dt) => {
-    // Keyboard walking (physical keys: ZQSD on AZERTY = WASD on QWERTY), eased so the camera never jerks.
-    const f = +(keys.has('KeyW') || keys.has('ArrowUp')) - +(keys.has('KeyS') || keys.has('ArrowDown'))
-    const s = +(keys.has('KeyD') || keys.has('ArrowRight')) - +(keys.has('KeyA') || keys.has('ArrowLeft'))
-    if ((f || s) && !auto?.onArrive) auto = null
-    fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw))
-    right.set(Math.cos(yaw), 0, -Math.sin(yaw))
-    want.set(0, 0, 0).addScaledVector(fwd, f).addScaledVector(right, s)
-    if (want.lengthSq() > 0) want.normalize().multiplyScalar(keys.has('ShiftLeft') || keys.has('ShiftRight') ? 6.5 : 3.4)
-    vel.lerp(want, Math.min(1, dt * 6))
-    if (auto) {
-      pos.lerp(auto.to, Math.min(1, dt * 1.6))
-      vel.set(0, 0, 0)
-      if (pos.distanceTo(auto.to) < 0.08) {
-        const done = auto.onArrive
-        auto = null
-        done?.()
-      }
-    } else pos.addScaledVector(vel, dt)
-    pos.x = THREE.MathUtils.clamp(pos.x, X_MIN, X_MAX)
-    pos.z = THREE.MathUtils.clamp(pos.z, Z_MIN, Z_MAX)
-    pos.y = EYE + Math.sin(t * 7) * 0.012 * Math.min(1, vel.length() / 3) // faint step sway while walking
-
-    yaw += (targetYaw - yaw) * Math.min(1, dt * 8)
-    pitch += (targetPitch - pitch) * Math.min(1, dt * 8)
-    camera.position.copy(pos)
-    camera.rotation.set(pitch, yaw, 0, 'YXZ')
-
-    bay.value = THREE.MathUtils.clamp(Math.round(pos.x / BAY), 0, rooms.length - 1)
-    frieze.position.x = THREE.MathUtils.clamp(pos.x, 0, (rooms.length - 1) * BAY)
+    const { z, pitch } = framing(camera.fov, camera.aspect)
+    if (glide) {
+      glide.t = Math.min(1, glide.t + dt / glide.dur)
+      const e = glide.t * glide.t * (3 - 2 * glide.t)
+      x = THREE.MathUtils.lerp(glide.from, glide.to, e)
+      if (glide.t >= 1) glide = null
+    }
+    camera.rotation.set(pitch, 0, 0, 'YXZ')
+    camera.position.set(x, EYE, z)
+    if (entering) {
+      // A few steps towards the door, levelling the gaze.
+      entering.t = Math.min(1, entering.t + dt / 1.0)
+      const e = entering.t * entering.t * (3 - 2 * entering.t)
+      camera.position.z = THREE.MathUtils.lerp(z, 3.2, e)
+      camera.rotation.x = THREE.MathUtils.lerp(pitch, 0.05, e)
+    }
+    frieze.position.x = THREE.MathUtils.clamp(x, 0, (rooms.length - 1) * BAY)
     for (const b of built) b.update?.(t)
     garage.update(dt)
   }
@@ -341,28 +282,17 @@ useScene(host, ({ scene, camera, canvas }) => {
         </li>
       </ul>
     </aside>
-    <p class="hud help">
-      <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : marcher ·
-      <kbd>Maj</kbd> : courir · glisser la souris : regarder · clic sur une porte ou <kbd>Entrée</kbd> : entrer
-    </p>
+    <NavChevrons :prev="`Exposition précédente : ${rooms[(bay + rooms.length - 1) % rooms.length]!.name}`" :next="`Exposition suivante : ${rooms[(bay + 1) % rooms.length]!.name}`" @turn="step" />
 
-    <button class="hud nav left" :disabled="bay === 0" aria-label="Entrée précédente" @click="goTo(bay - 1)">‹</button>
-    <button class="hud nav right" :disabled="bay === rooms.length - 1" aria-label="Entrée suivante" @click="goTo(bay + 1)">›</button>
-
-    <Transition name="swap" mode="out-in">
-      <section :key="room.id" class="hud card" aria-live="polite">
-        <p class="kicker">Exposition {{ bay + 1 }} / {{ rooms.length }}</p>
-        <h2>{{ room.name }}</h2>
-        <p>{{ room.intro }}</p>
-        <button class="go" @click="enter()">Entrer dans l'exposition</button>
-      </section>
-    </Transition>
+    <!-- The door is clickable in 3D; this button only shows on keyboard focus. -->
+    <button class="hud go sr-focus" @click="enter()">Entrer : {{ room.name }}</button>
+    <p class="sr-only" aria-live="polite">Exposition {{ bay + 1 }} sur {{ rooms.length }} : {{ room.name }}. {{ room.intro }}</p>
   </div>
 </template>
 
 <style scoped>
 .gallery { position: fixed; inset: 0; font-family: 'Cormorant Garamond', Georgia, serif; color: #f6f1e7; }
-.canvas { position: absolute; inset: 0; cursor: grab; }
+.canvas { position: absolute; inset: 0; }
 .hud { position: absolute; z-index: 1; }
 .back { top: 16px; left: 16px; color: inherit; text-decoration: none; padding: 8px 16px; border-radius: 999px; background: #14110ecc; backdrop-filter: blur(6px); }
 .guestbook-toggle { top: 16px; left: 196px; padding: 8px 16px; border-radius: 999px; background: #14110ecc; border: 1px solid #e9c86a66; backdrop-filter: blur(6px); font: 500 14px/1.3 system-ui, sans-serif; }
@@ -376,26 +306,14 @@ useScene(host, ({ scene, camera, canvas }) => {
 .gb-top strong { color: #ff6b6b; }
 .gb-form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 .gb-form input { padding: 6px 10px; border-radius: 6px; border: 1px solid #ffffff2a; background: #0c0a08; color: #f6f1e7; font: inherit; }
+.sr-focus:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .gb-form button { padding: 7px 12px; border-radius: 6px; background: #e9c86a; color: #14110e; font-weight: 600; }
 .gb-list li { padding: 5px 8px; border-radius: 6px; background: #ffffff08; word-break: break-word; }
 .gb-tag { display: inline-block; margin-right: 6px; padding: 1px 5px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; }
 .gb-tag.terminal { background: #124b5c; color: #6ef2ff; }
 .gb-tag.web { background: #5a1f4a; color: #ffb3ec; }
-.help { top: 16px; right: 16px; margin: 0; max-width: 420px; text-align: right; font: 13px/1.6 system-ui, sans-serif; color: #f6f1e7; text-shadow: 0 1px 3px #000c; }
-kbd { display: inline-block; min-width: 1.4em; padding: 0 4px; margin: 0 1px; border: 1px solid #f6f1e780; border-radius: 4px; text-align: center; font-size: 12px; }
 button { font: inherit; cursor: pointer; border: none; color: inherit; }
-.nav { top: 50%; transform: translateY(-50%); width: 52px; height: 52px; border-radius: 50%; font-size: 2rem; line-height: 1; background: #14110ecc; backdrop-filter: blur(6px); }
-.nav:disabled { opacity: 0.3; cursor: default; }
-.nav:not(:disabled):hover, .nav:focus-visible, .back:hover, .back:focus-visible, .go:hover, .go:focus-visible { outline: 2px solid #e9c86a; }
-.left { left: 16px; }
-.right { right: 16px; }
-.card { bottom: 24px; left: 50%; transform: translateX(-50%); width: min(620px, calc(100% - 140px)); box-sizing: border-box; padding: 14px 22px 18px; border-radius: 4px; text-align: center; background: linear-gradient(#14110ee6, #14110ef2); border-top: 1px solid #e9c86a; backdrop-filter: blur(8px); }
-.kicker { margin: 0; font: 600 11px/1.6 system-ui, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: #e9c86a; }
-.card h2 { margin: 2px 0 6px; font-size: 1.5rem; font-weight: 600; }
-.card p { margin: 0 0 12px; opacity: 0.85; }
-.go { padding: 9px 22px; border-radius: 2px; background: #b8953a; color: #14110e; font-weight: 700; letter-spacing: 0.04em; }
-.swap-enter-active, .swap-leave-active { transition: opacity 0.3s, transform 0.3s; }
-.swap-enter-from { opacity: 0; transform: translate(-50%, 10px); }
-.swap-leave-to { opacity: 0; transform: translate(-50%, -10px); }
+.back:hover, .back:focus-visible, .go:hover, .go:focus-visible { outline: 2px solid #e9c86a; }
+.go { bottom: 24px; left: 50%; transform: translateX(-50%); padding: 9px 22px; border-radius: 2px; background: #b8953a; color: #14110e; font-weight: 700; letter-spacing: 0.04em; }
 </style>

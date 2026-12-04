@@ -114,42 +114,6 @@ function easer() {
   }
 }
 
-// ——— Toyota GR Supra (A90): long bonnet, double-bubble roof, ducktail. Headlights greet the visitor. ———
-export function supra(): Model {
-  const g = new THREE.Group()
-  const W = 1.85
-  const wb = 1.235
-  const r = 0.34
-  const top: P[] = [[-2.19, 0.3], [-2.22, 0.56], [-2.17, 0.86], [-2.09, 0.98], [-1.62, 0.96], [-1.05, 1.19], [-0.35, 1.29], [0.15, 1.27], [0.85, 0.95], [1.55, 0.8], [2.0, 0.68], [2.2, 0.52], [2.18, 0.3]]
-  g.add(body(top, W, 0.22, [{ x: wb, r: 0.41, y: r }, { x: -wb, r: 0.41, y: r }], M.paint(0xa3121c), 0.1))
-  const glass = tinted()
-  g.add(pane([0.15, 1.27], [0.85, 0.95], 1.42, glass), pane([-1.62, 0.96], [-1.05, 1.19], 1.3, glass))
-  g.add(...sideGlass([[-1.0, 1.0], [-0.86, 1.15], [-0.32, 1.22], [0.12, 1.2], [0.72, 0.98]], W / 2, glass))
-  const head = glow(0xffffff, 0.15)
-  for (const z of [-0.62, 0.62]) {
-    const h = boxM(0.36, 0.05, 0.4, head, 1.98, 0.68, z)
-    h.rotation.z = -0.32
-    g.add(h)
-    g.add(boxM(0.04, 0.05, 0.42, glow(0xff2020, 0.7), -2.21, 0.84, z * 1.05)) // taillights
-    g.add(boxM(0.28, 0.06, 0.12, M.matte(0x101010, 0.5), 0.78, 1.0, z * 1.62)) // mirrors
-    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 16).rotateZ(PI / 2), M.metal(0x9a9da2, 0.3), -2.24, 0.3, z * 0.55)) // exhausts
-  }
-  g.add(boxM(0.05, 0.05, 1.5, glow(0xff2020, 0.7), -2.21, 0.86, 0))
-  g.add(boxM(0.06, 0.24, 1.15, M.matte(0x0c0c0d, 0.6), 2.17, 0.38, 0)) // grille
-  g.add(boxM(0.5, 0.03, 1.6, M.matte(0x0c0c0d, 0.5), 2.0, 0.2, 0)) // splitter
-  wheels(g, [[wb, 0.8], [wb, -0.8], [-wb, 0.8], [-wb, -0.8]], r, 0.26, 5)
-  const ease = easer()
-  let lit = 0.15
-  return {
-    object: g,
-    update: (t, active) => {
-      const greet = Math.pow(Math.max(0, Math.sin(t * 0.9)), 24) * 1.6 // a short flash every few seconds
-      lit = ease(lit, active ? 2.4 : 0.15 + greet, t, 4)
-      head.emissiveIntensity = lit
-    },
-  }
-}
-
 // ——— DeLorean DMC-12: brushed stainless wedge, gull-wing doors that rise when you come close, time-travel arcs. ———
 export function delorean(): Model {
   const g = new THREE.Group()
@@ -205,69 +169,6 @@ export function delorean(): Model {
         a.rotation.z = t * (2 + i) * (i % 2 ? -1 : 1)
       })
       fireMat.opacity = open * (0.5 + 0.3 * Math.sin(t * 23))
-    },
-  }
-}
-
-const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material) => {
-  const me = mesh(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 8), m)
-  me.position.copy(a).add(b).multiplyScalar(0.5)
-  me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize())
-  return me
-}
-
-// ——— Formula 1, 2011 season: shark-fin engine cover, DRS rear flap, exposed Pirelli tyres, rain light. ———
-export function f1(): Model {
-  const g = new THREE.Group()
-  const chassis = new THREE.Group() // sprung mass: bobs on its suspension
-  g.add(chassis)
-  const navy = M.paint(0x14204a)
-  const red = M.paint(0xc8202a)
-  const carbon = M.matte(0x16171a, 0.35)
-  chassis.add(body([[-2.15, 0.2], [-2.1, 0.55], [-1.6, 0.62], [-0.9, 0.8], [-0.58, 0.99], [-0.36, 1.0], [-0.2, 0.78], [0.35, 0.72], [1.2, 0.5], [2.25, 0.28], [2.42, 0.2]], 0.56, 0.1, [], navy, 0.1))
-  chassis.add(body([[-1.45, 0.12], [-1.3, 0.38], [-0.3, 0.58], [0.3, 0.58], [0.48, 0.44], [0.48, 0.12]], 1.3, 0.12, [], navy, 0.12)) // sidepods
-  const fin = new THREE.ExtrudeGeometry(new THREE.Shape([[-1.95, 0.6], [-0.95, 0.82], [-0.58, 0.98], [-0.58, 0.8], [-1.95, 0.56]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.02, bevelEnabled: false })
-  chassis.add(mesh(fin.translate(0, 0, -0.01), navy)) // shark fin
-  chassis.add(boxM(1.6, 0.025, 0.58, red, 0.6, 0.67, 0)) // livery stripe
-  chassis.add(boxM(0.25, 0.08, 0.6, M.paint(0xf2c500), 2.25, 0.27, 0)) // nose tip
-  chassis.add(boxM(0.5, 0.05, 0.4, M.matte(0x050505, 0.8), 0.08, 0.745, 0)) // cockpit opening
-  chassis.add(mesh(new THREE.SphereGeometry(0.14, 24, 16), M.paint(0xf2c500), 0.02, 0.86, 0)) // helmet
-  chassis.add(mesh(new THREE.SphereGeometry(0.141, 24, 8, -PI / 2.6, PI / 1.3, PI * 0.36, PI * 0.16), tinted(), 0.02, 0.86, 0)) // visor
-  // Front wing.
-  chassis.add(boxM(0.48, 0.025, 1.75, carbon, 2.32, 0.11, 0))
-  const flap = boxM(0.28, 0.02, 1.6, red, 2.18, 0.17, 0)
-  flap.rotation.z = 0.28
-  chassis.add(flap)
-  for (const s of [1, -1]) chassis.add(boxM(0.55, 0.22, 0.02, carbon, 2.3, 0.17, s * 0.875))
-  // Rear wing with its DRS flap (introduced in 2011).
-  for (const s of [1, -1]) chassis.add(boxM(0.62, 0.78, 0.02, carbon, -2.05, 0.74, s * 0.5))
-  chassis.add(boxM(0.32, 0.03, 1.0, navy, -2.02, 0.95, 0), boxM(0.26, 0.03, 1.0, carbon, -2.05, 0.45, 0))
-  const drs = new THREE.Group()
-  drs.position.set(-2.18, 1.03, 0)
-  drs.add(boxM(0.24, 0.022, 1.0, red, 0.11, 0, 0))
-  chassis.add(drs)
-  const rain = glow(0xff1a1a, 0.4)
-  chassis.add(boxM(0.03, 0.06, 0.12, rain, -2.17, 0.25, 0))
-  for (const s of [1, -1]) chassis.add(boxM(0.12, 0.05, 0.1, carbon, 0.55, 0.78, s * 0.42)) // mirrors
-  // Wheels (unsprung) and wishbones.
-  const fr = 0.33
-  const ws = [...wheels(g, [[1.7, 0.78], [1.7, -0.78]], fr, 0.27, 7), ...wheels(g, [[-1.55, 0.72], [-1.55, -0.72]], fr, 0.37, 7)]
-  const arm = M.matte(0x111216, 0.4)
-  for (const [x, z] of [[1.7, 0.78], [1.7, -0.78], [-1.55, 0.72], [-1.55, -0.72]] as const) {
-    const s = Math.sign(z)
-    for (const dy of [-0.06, 0.1]) chassis.add(rod(new THREE.Vector3(x - 0.25, 0.33 + dy, s * 0.25), new THREE.Vector3(x, 0.33 + dy * 0.8, z - s * 0.14), 0.016, arm))
-  }
-  return {
-    object: g,
-    update: (t, active) => {
-      const speed = active ? 9 : 2.5
-      ws.forEach((w) => {
-        w.rotation.z = -t * speed
-      })
-      chassis.position.y = 0.012 * Math.sin(t * 3.1) + 0.006 * Math.sin(t * 7.3)
-      chassis.rotation.z = 0.004 * Math.sin(t * 2.3)
-      drs.rotation.z = (active || Math.sin(t * 0.8) > 0.4 ? 1 : 0) * 0.75 // flap opens as on a straight
-      rain.emissiveIntensity = Math.sin(t * 8) > 0 ? 1.2 : 0.2
     },
   }
 }

@@ -16,9 +16,24 @@ export const assets: Record<string, AssetConfig> = {
     size: 4.65, // longueur réelle ; le fichier est déjà à l'échelle
     hover: { glow: 0.15 },
   },
+  amphibie: {
+    src: '/models/voitures/Amphicar_770_Blue_Top_Up.glb',
+    size: 4.33, // longueur réelle de l'Amphicar 770
+    hover: { glow: 0.12 },
+  },
+  'supra-gr': {
+    src: '/models/voitures/toyota_gr_supra.glb',
+    size: 4.38, // longueur réelle de la GR Supra A90
+    hover: { glow: 0.12 },
+  },
   delorean: {
     src: '/models/voitures/1981_dmc_delorean.glb', // Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 : crédit obligatoire, pas d'usage commercial
     size: 5.2, // 4,2 m en vrai ; agrandie pour tenir son plateau à côté des autres voitures
     hover: { glow: 0.12 },
   },
+  // Salle 2 — Laboratoire High-Tech (data/techLab.ts). size = largest dimension, same as the built-in placeholders.
+  hyperdrive: { src: '/models/spatio_temporal_hyperdrive_compartment.glb', size: 0.75 },
+  thermomix: { src: '/models/thermomix_tm7.glb', size: 0.75 },
+  'iphone-6': { src: '/models/iphone6.glb', size: 0.75 },
+  'reacteur-arc': { src: '/models/reactor_arc.glb', size: 0.75, rotation: [90, 0, 0] }, // the file lies flat
 }

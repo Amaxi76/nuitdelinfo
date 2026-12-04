@@ -101,7 +101,7 @@
   {
     "id": "technologies",
     "name": "La Galerie des Innovations et des Technologies du Futur",
-    "intro": "Puces, écrans et machines autonomes : comment l'informatique a changé le quotidien.",
+    "intro": "Un laboratoire plongé dans la pénombre : six artefacts technologiques, réels ou rêvés, flottent au-dessus d'une table de recherche.",
     "facade": "tech",
     "theme": {
       "wall": 1909288,
@@ -110,64 +110,12 @@
       "door": 921876,
       "light": 15267071
     },
-    "walls": [
-      {
-        "title": "Les communications",
-        "exhibits": [
-          {
-            "id": "smartphone",
-            "name": "Smartphone",
-            "teaser": "Un ordinateur dans la poche",
-            "description": "Le smartphone réunit téléphone, appareil photo, GPS et ordinateur. Le premier, l'IBM Simon, date de 1994 ; l'écran tactile capacitif s'est généralisé à partir de 2007.",
-            "facts": [
-              "IBM Simon (1994) : premier smartphone",
-              "Écran tactile capacitif généralisé dès 2007",
-              "Capteurs : GPS, accéléromètre, gyroscope, boussole"
-            ],
-            "model": "smartphone"
-          }
-        ]
-      },
-      {
-        "title": "Le calcul",
-        "exhibits": [
-          {
-            "id": "puce",
-            "name": "Microprocesseur",
-            "teaser": "Des milliards de transistors sur quelques millimètres",
-            "description": "Le microprocesseur rassemble sur une seule puce de silicium toutes les unités de calcul d'un ordinateur. Le premier modèle commercial, l'Intel 4004, comptait 2 300 transistors ; les puces actuelles en comptent des dizaines de milliards.",
-            "facts": [
-              "Intel 4004 (1971) : 2 300 transistors",
-              "Loi de Moore (1965) : le nombre de transistors double régulièrement",
-              "Gravure actuelle : quelques nanomètres"
-            ],
-            "model": "chip"
-          }
-        ]
-      },
-      {
-        "title": "Les machines autonomes",
-        "exhibits": [
-          {
-            "id": "drone",
-            "name": "Drone quadricoptère",
-            "teaser": "Quatre hélices et un cerveau électronique",
-            "description": "Un quadricoptère vole grâce à quatre rotors : deux tournent dans un sens, deux dans l'autre, ce qui annule le couple et stabilise l'appareil. Un calculateur corrige la vitesse de chaque moteur des centaines de fois par seconde.",
-            "facts": [
-              "2 rotors horaires, 2 anti-horaires",
-              "Stabilisé par gyroscopes et accéléromètres",
-              "Usages : photo, secours, agriculture, livraison"
-            ],
-            "model": "drone"
-          }
-        ]
-      }
-    ]
+    "techLab": true
   },
   {
     "id": "automobile",
     "name": "Le Palais des Légendes Automobiles",
-    "intro": "Un siècle d'histoire de la voiture, des pionniers aux voitures de demain.",
+    "intro": "Un showroom de luxe : une estrade, un projecteur, et les voitures qui ont marqué leur époque.",
     "facade": "automobile",
     "theme": {
       "wall": 14210770,
@@ -176,145 +124,10 @@
       "door": 1710620,
       "light": 16054015
     },
-    "stage": "showroom",
     "walls": [
-      {
-        "title": "Pionniers et mécanique",
-        "exhibits": [
-          {
-            "id": "wood-wheel",
-            "name": "Roue à rayons en bois",
-            "teaser": "Héritée des calèches, la roue des premières automobiles",
-            "description": "Les premières automobiles reprenaient les roues « d'artillerie » en bois des voitures à chevaux. Le pneumatique démontable, popularisé par les frères Michelin, a transformé le confort et la fiabilité de l'automobile.",
-            "facts": [
-              "Rayons en bois cerclés de métal",
-              "Pneu gonflable pour vélo : Dunlop, 1888",
-              "Pneu automobile Michelin : Paris–Bordeaux 1895"
-            ],
-            "model": "woodWheel",
-            "display": {
-              "at": [
-                -2.8,
-                5.6
-              ]
-            }
-          },
-          {
-            "id": "engine",
-            "name": "Moteur 4 temps",
-            "teaser": "Admission, compression, combustion, échappement",
-            "description": "Le moteur à combustion interne à quatre temps transforme l'explosion d'un mélange air-carburant en mouvement. Les pistons montent et descendent et font tourner le vilebrequin, qui entraîne les roues.",
-            "facts": [
-              "Cycle décrit par Beau de Rochas en 1862",
-              "Premier moteur fonctionnel : Nikolaus Otto, 1876",
-              "Pistons 1 et 4 bougent ensemble, 2 et 3 en opposition"
-            ],
-            "model": "engine",
-            "display": {
-              "at": [
-                0.6,
-                6
-              ]
-            }
-          },
-          {
-            "id": "gearbox",
-            "name": "Engrenages de boîte de vitesses",
-            "teaser": "Changer le rapport entre moteur et roues",
-            "description": "Une boîte de vitesses combine des engrenages de tailles différentes : un petit pignon entraîné par une grande roue tourne plus vite, et inversement. On adapte ainsi la force et la vitesse aux conditions de route.",
-            "facts": [
-              "Système Panhard & Levassor, 1891",
-              "Synchroniseurs : Cadillac, 1928",
-              "Ici, rapport 16 dents / 10 dents = 1,6"
-            ],
-            "model": "gearbox",
-            "display": {
-              "at": [
-                -5,
-                7.4
-              ]
-            }
-          },
-          {
-            "id": "amphibie",
-            "name": "Voiture amphibie",
-            "teaser": "Elle quitte la route et prend la mer sans changer de véhicule",
-            "description": "Dans les années 1960, l'Amphicar 770 prouve qu'une même voiture peut rouler sur la route puis entrer dans un lac. Sa coque étanche flotte, et deux hélices placées sous le pare-chocs arrière la propulsent ; les roues avant servent de gouvernail. Son nom résume ses ambitions : 7 nœuds sur l'eau, 70 mph sur terre.",
-            "facts": [
-              "Amphicar 770 : produite de 1961 à 1968, environ 3 800 exemplaires",
-              "Deux hélices arrière, les roues avant font gouvernail",
-              "Feux de navigation : rouge à bâbord, vert à tribord",
-              "Traversée de la Manche en 1965"
-            ],
-            "model": "amphibious",
-            "display": {
-              "stand": "pool",
-              "at": [
-                -2.2,
-                11.2
-              ],
-              "radius": 2.7,
-              "fx": {
-                "lift": 0,
-                "float": 0,
-                "spin": 0.08
-              }
-            }
-          },
-          {
-            "id": "mclaren-mp4-21",
-            "name": "McLaren MP4-21 (2006)",
-            "teaser": "La McLaren-Mercedes de la première saison des V8",
-            "description": "En 2006, la Formule 1 abandonne les V10 pour des V8 de 2,4 litres. McLaren y engage la MP4-21, propulsée par le V8 Mercedes-Benz, pilotée par Kimi Räikkönen et Juan Pablo Montoya, remplacé en cours de saison par Pedro de la Rosa. Rapide en qualifications, elle ne remporte pourtant aucune course.",
-            "facts": [
-              "Moteur : V8 Mercedes-Benz de 2,4 L, nouveau règlement 2006",
-              "Pilotes : Kimi Räikkönen, Juan Pablo Montoya puis Pedro de la Rosa",
-              "Aucune victoire en 2006, une première pour McLaren depuis 1996",
-              "Modèle présenté ici dans sa livrée du début de saison"
-            ],
-            "display": {
-              "stand": "paddock",
-              "at": [
-                4.2,
-                11.6
-              ],
-              "radius": 2.4,
-              "fx": {
-                "spin": 0.1,
-                "lift": 0.03
-              }
-            }
-          }
-        ]
-      },
       {
         "title": "Les icônes",
         "exhibits": [
-          {
-            "id": "f1-2011",
-            "name": "Formule 1 de 2011",
-            "teaser": "La saison de l’aileron mobile et des pneus Pirelli",
-            "description": "La saison 2011 bouleverse la Formule 1 : l'aileron arrière mobile (DRS) s'ouvre dans les lignes droites pour faciliter les dépassements, le KERS récupère l'énergie du freinage, et Pirelli devient le fournisseur unique de pneumatiques. Les monoplaces arborent un « aileron de requin » sur le capot moteur.",
-            "facts": [
-              "DRS : volet arrière qui s’ouvre en ligne droite (introduit en 2011)",
-              "KERS : environ 80 ch supplémentaires pendant quelques secondes",
-              "Pirelli, fournisseur unique de pneus dès 2011",
-              "Champion 2011 : Sebastian Vettel"
-            ],
-            "model": "f1",
-            "display": {
-              "stand": "paddock",
-              "at": [
-                -6.2,
-                10
-              ],
-              "radius": 2.7,
-              "fx": {
-                "spin": 0.1,
-                "lift": 0.03
-              }
-            }
-          },
           {
             "id": "delorean",
             "name": "DeLorean DMC-12",
@@ -339,55 +152,233 @@
                 "light": 140,
                 "spin": 0.08
               }
+            },
+            "car": {
+              "maker": "DeLorean Motor Company",
+              "line": "DMC-12",
+              "year": "1981",
+              "specs": [
+                [
+                  "Moteur",
+                  "V6 PRV 2,85 L"
+                ],
+                [
+                  "Puissance",
+                  "130 ch"
+                ],
+                [
+                  "Carrosserie",
+                  "Acier inoxydable brossé"
+                ],
+                [
+                  "Portes",
+                  "Papillon, articulées au toit"
+                ],
+                [
+                  "Production",
+                  "≈ 9 000 exemplaires (1981–1983)"
+                ]
+              ]
+            }
+          },
+          {
+            "id": "mclaren-mp4-21",
+            "name": "McLaren MP4-21 (2006)",
+            "teaser": "La McLaren-Mercedes de la première saison des V8",
+            "description": "En 2006, la Formule 1 abandonne les V10 pour des V8 de 2,4 litres. McLaren y engage la MP4-21, propulsée par le V8 Mercedes-Benz, pilotée par Kimi Räikkönen et Juan Pablo Montoya, remplacé en cours de saison par Pedro de la Rosa. Rapide en qualifications, elle ne remporte pourtant aucune course.",
+            "facts": [
+              "Moteur : V8 Mercedes-Benz de 2,4 L, nouveau règlement 2006",
+              "Pilotes : Kimi Räikkönen, Juan Pablo Montoya puis Pedro de la Rosa",
+              "Aucune victoire en 2006, une première pour McLaren depuis 1996",
+              "Modèle présenté ici dans sa livrée du début de saison"
+            ],
+            "display": {
+              "stand": "paddock",
+              "at": [
+                4.2,
+                11.6
+              ],
+              "radius": 2.4,
+              "fx": {
+                "spin": 0.1,
+                "lift": 0.03
+              }
+            },
+            "car": {
+              "maker": "McLaren-Mercedes",
+              "line": "MP4-21",
+              "year": "2006",
+              "specs": [
+                [
+                  "Moteur",
+                  "V8 Mercedes-Benz 2,4 L"
+                ],
+                [
+                  "Châssis",
+                  "Monocoque en fibre de carbone"
+                ],
+                [
+                  "Pneus",
+                  "Michelin"
+                ],
+                [
+                  "Pilotes",
+                  "Räikkönen, Montoya, de la Rosa"
+                ],
+                [
+                  "Victoires",
+                  "Aucune en 2006"
+                ]
+              ]
             }
           },
           {
             "id": "supra-gr",
             "name": "Toyota GR Supra",
             "teaser": "Long capot, six cylindres en ligne et propulsion",
-            "description": "La cinquième génération de Supra renoue en 2019 avec la recette des grandes sportives : six cylindres en ligne de 3 litres, propulsion, capot interminable et toit « double bulle ». Ses phares s'allument pour vous saluer.",
+            "description": "La cinquième génération de Supra renoue en 2019 avec la recette des grandes sportives : six cylindres en ligne de 3 litres, propulsion, capot interminable et toit « double bulle ». Développée avec BMW, elle ressuscite un nom devenu culte grâce à la Supra A80 des années 1990.",
             "facts": [
               "Génération A90, présentée en 2019",
               "6 cylindres en ligne 3,0 L turbo, 340 ch (version européenne)",
               "Développée conjointement avec la BMW Z4",
               "Héritière de la Supra A80 des années 1990"
             ],
-            "model": "supra",
-            "display": {
-              "stand": "platform",
-              "at": [
-                6.2,
-                10
-              ],
-              "radius": 2.6,
-              "fx": {
-                "spin": 0.14
-              }
+            "car": {
+              "maker": "Toyota Gazoo Racing",
+              "line": "GR Supra (A90)",
+              "year": "2019",
+              "specs": [
+                [
+                  "Moteur",
+                  "6 cylindres en ligne 3,0 L turbo"
+                ],
+                [
+                  "Puissance",
+                  "340 ch (version européenne)"
+                ],
+                [
+                  "Transmission",
+                  "Propulsion"
+                ],
+                [
+                  "Conception",
+                  "Partagée avec la BMW Z4"
+                ]
+              ]
             }
           }
         ]
       },
       {
-        "title": "L'ère électrique et au-delà",
+        "title": "Les audacieuses",
         "exhibits": [
           {
-            "id": "battery",
-            "name": "Batterie lithium-ion",
-            "teaser": "Le réservoir d’énergie des voitures modernes",
-            "description": "Une batterie de voiture électrique assemble des centaines ou milliers de cellules lithium-ion. Les ions lithium circulent entre deux électrodes lors de la charge et de la décharge.",
+            "id": "amphibie",
+            "name": "Voiture amphibie",
+            "teaser": "Elle quitte la route et prend la mer sans changer de véhicule",
+            "description": "Dans les années 1960, l'Amphicar 770 prouve qu'une même voiture peut rouler sur la route puis entrer dans un lac. Sa coque étanche flotte, et deux hélices placées sous le pare-chocs arrière la propulsent ; les roues avant servent de gouvernail. Son nom résume ses ambitions : 7 nœuds sur l'eau, 70 mph sur terre.",
             "facts": [
-              "Commercialisée par Sony en 1991",
-              "Prix Nobel de chimie 2019 : Goodenough, Whittingham, Yoshino",
-              "Cellules regroupées en modules, puis en pack"
+              "Amphicar 770 : produite de 1961 à 1968, environ 3 800 exemplaires",
+              "Deux hélices arrière, les roues avant font gouvernail",
+              "Feux de navigation : rouge à bâbord, vert à tribord",
+              "Traversée de la Manche en 1965"
             ],
-            "model": "battery",
+            "model": "amphibious",
             "display": {
+              "stand": "pool",
               "at": [
-                0.5,
-                6
+                -2.2,
+                11.2
+              ],
+              "radius": 2.7,
+              "fx": {
+                "lift": 0,
+                "float": 0,
+                "spin": 0.08
+              }
+            },
+            "car": {
+              "maker": "Amphicar",
+              "line": "770",
+              "year": "1961",
+              "specs": [
+                [
+                  "Vitesse sur route",
+                  "≈ 113 km/h (70 mph)"
+                ],
+                [
+                  "Vitesse sur l’eau",
+                  "≈ 7 nœuds"
+                ],
+                [
+                  "Propulsion nautique",
+                  "Deux hélices arrière"
+                ],
+                [
+                  "Gouvernail",
+                  "Roues avant"
+                ],
+                [
+                  "Production",
+                  "≈ 3 800 exemplaires (1961–1968)"
+                ]
               ]
             }
           },
+          {
+            "id": "voiture-gonflable",
+            "name": "Voiture gonflable",
+            "teaser": "Révolution du stationnement : elle se range dans un sac",
+            "description": "Présentée avec le plus grand sérieux par ses inventeurs, la voiture gonflable promet de résoudre à jamais le problème du stationnement : une fois arrivé, on la dégonfle et on la plie. Les essais de sécurité sont jugés « rebondissants ». Une pompe à pied est fournie.",
+            "facts": [
+              "Carrosserie en PVC soudé haute fréquence",
+              "Gonflage complet : 45 minutes de pompe à pied",
+              "Pneus et pare-chocs : déjà gonflés, par définition",
+              "Ne pas garer à côté d’un cactus"
+            ],
+            "model": "inflatableCar",
+            "display": {
+              "stand": "platform",
+              "at": [
+                4.4,
+                10
+              ],
+              "radius": 2.6,
+              "fx": {
+                "lift": 0.02,
+                "float": 0,
+                "spin": 0.15
+              }
+            },
+            "car": {
+              "maker": "Inventeurs anonymes",
+              "line": "Citadine gonflable",
+              "year": "Concept",
+              "specs": [
+                [
+                  "Carrosserie",
+                  "PVC soudé haute fréquence"
+                ],
+                [
+                  "Gonflage",
+                  "45 min de pompe à pied"
+                ],
+                [
+                  "Stationnement",
+                  "Se range dans un sac"
+                ],
+                [
+                  "Sécurité",
+                  "Essais « rebondissants »"
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "title": "Demain",
+        "exhibits": [
           {
             "id": "voiture-volante",
             "name": "Voiture volante",
@@ -416,37 +407,35 @@
                 "haloIntensity": 0.45,
                 "shadow": 0.35
               }
-            }
-          },
-          {
-            "id": "voiture-gonflable",
-            "name": "Voiture gonflable",
-            "teaser": "Révolution du stationnement : elle se range dans un sac",
-            "description": "Présentée avec le plus grand sérieux par ses inventeurs, la voiture gonflable promet de résoudre à jamais le problème du stationnement : une fois arrivé, on la dégonfle et on la plie. Les essais de sécurité sont jugés « rebondissants ». Une pompe à pied est fournie.",
-            "facts": [
-              "Carrosserie en PVC soudé haute fréquence",
-              "Gonflage complet : 45 minutes de pompe à pied",
-              "Pneus et pare-chocs : déjà gonflés, par définition",
-              "Ne pas garer à côté d’un cactus"
-            ],
-            "model": "inflatableCar",
-            "display": {
-              "stand": "platform",
-              "at": [
-                4.4,
-                10
-              ],
-              "radius": 2.6,
-              "fx": {
-                "lift": 0.02,
-                "float": 0,
-                "spin": 0.15
-              }
+            },
+            "car": {
+              "maker": "Prototype de démonstration",
+              "line": "Voiture volante à soufflantes",
+              "year": "Concept",
+              "specs": [
+                [
+                  "Propulsion",
+                  "Quatre soufflantes électriques carénées"
+                ],
+                [
+                  "Vol",
+                  "Stationnaire, stabilisé par calculateur"
+                ],
+                [
+                  "Décollage",
+                  "Vertical"
+                ],
+                [
+                  "Ancêtre",
+                  "Taylor Aerocar, 1956"
+                ]
+              ]
             }
           }
         ]
       }
-    ]
+    ],
+    "carShowroom": true
   },
   {
     "id": "gourmandise",

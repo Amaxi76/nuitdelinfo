@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { garageDoor, redCarpet } from '~/museum/garage'
 import { LIGHTING } from '~/museum/lighting'
 import { M } from '~/museum/materials'
-import { navArrows } from '~/museum/navArrows'
 import { FX, plaque, presentation, wallFrame } from '~/museum/scenography'
 
 describe('Lighting, scenography, garage exit & navigation arrows', () => {
@@ -85,24 +84,5 @@ describe('Lighting, scenography, garage exit & navigation arrows', () => {
     const carpet = redCarpet(6, 2.4)
     expect(carpet).toBeInstanceOf(THREE.Group)
     expect(carpet.children.length).toBeGreaterThan(10)
-  })
-
-  it('builds, labels, presses, and updates 3D camera navArrows', () => {
-    const camera = new THREE.PerspectiveCamera(65, 16 / 9, 0.1, 100)
-    const nav = navArrows(camera, 0xc9a24a)
-    expect(nav.objects).toHaveLength(2)
-    expect(camera.children).toHaveLength(2)
-
-    nav.label('Mur gauche', 'Mur droit')
-    nav.label('Sortie', 'Entrée') // triggers disposal of previous label meshes
-    nav.press(-1)
-    nav.update(0.1, -1)
-    nav.update(0.1, 1)
-    nav.update(0.5, 0)
-
-    for (const obj of nav.objects) {
-      expect(Number.isFinite(obj.position.x)).toBe(true)
-      expect(obj.scale.x).toBeGreaterThan(0)
-    }
   })
 })

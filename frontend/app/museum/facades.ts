@@ -288,7 +288,8 @@ function automobile(name: string): Facade {
   g.add(box(7.6, 0.25, 2.8, steel, 0, 7.35, 1.6))
   for (const x of [-2.7, -0.9, 0.9, 2.7]) g.add(cyl(0.12, 0.12, 0.02, M.light(0xfff4e0, 1.2), x, 7.22, 2.3, 24))
   const title = sign(twoLines(name), 10, 1.4, { fg: '#d9dde2', metal: true, glow: 0.25, font: `500 SIZEpx 'Didot', 'Bodoni 72', Georgia, serif` })
-  title.position.set(0, 8.75, 0.42)
+  // Stands on the canopy's front edge: flat on the wall, the 2.8 m canopy hid it from the corridor's eye height.
+  title.position.set(0, 8.25, 2.85)
   g.add(title)
   g.add(box(13.6, 0.04, 0.04, M.light(0xffffff, 2.5), 0, 10.1, 0.45)) // LED line under the cornice
   return { group: g, door }
@@ -386,7 +387,7 @@ function cookie(name: string): Facade {
 }
 
 // ——— Le Palais des Jeux: black & gold marble, velvet curtains, marquee lights, giant cards and dice ———
-function casino(name: string): Facade {
+function casino(_name: string): Facade {
   const g = new THREE.Group()
   const gold = M.metal(0xd4af37, 0.18)
   const blackMarble = M.marble(0x111111, 0xb8953a, 11)
@@ -438,7 +439,11 @@ function casino(name: string): Facade {
     const curtain = new THREE.Mesh(geo, velvet)
     curtain.position.set(s * 2.75, 3.75, 0.68)
     g.add(curtain)
-    g.add(new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 8, 16), gold).translateX(s * 2.75).translateY(2.55).translateZ(0.8))
+    // Ring threaded on the rod (axis along it), hanging so the rod rests against its inner top: 7.0 + 0.05 - 0.16.
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 8, 16), gold)
+    ring.rotation.y = Math.PI / 2
+    ring.position.set(s * 2.3, 6.89, 0.75) // on the curtain's inner edge: its centre is behind the column
+    g.add(ring)
   }
   g.add(cyl(0.05, 0.05, 6.8, gold, 0, 7.0, 0.75).rotateZ(Math.PI / 2))
 
@@ -468,7 +473,7 @@ function casino(name: string): Facade {
     pivot.add(card)
     g.add(pivot)
   })
-  const title = sign(twoLines(name), 9.5, 1.2, { fg: '#e9c86a', metal: true, glow: 0.35 })
+  const title = sign('CASINO', 9.5, 1.2, { fg: '#e9c86a', metal: true, glow: 0.35 }) // short marquee name; rooms.json keeps the full one
   title.position.set(0, 9.75, 0.42)
   g.add(title)
 
@@ -582,7 +587,7 @@ function toilets(name: string): Facade {
 }
 
 // ——— Le Musée de la Culture Internet: glitching voxel mosaic, CRT-screen door, giant cursor, speech bubble ———
-function memes(name: string): Facade {
+function memes(_name: string): Facade {
   const g = new THREE.Group()
   g.add(box(14, TOP - 0.4, 0.2, M.matte(0x16131f, 0.8), 0, (TOP + 0.4) / 2, 0.1))
   // Pixel wall: a heart and a smiley in 0.5 m cubes, leaving room for the door.
@@ -645,7 +650,7 @@ function memes(name: string): Facade {
   const bub = new THREE.Mesh(new THREE.ExtrudeGeometry(bubble, { depth: 0.15, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 3 }), M.ceramic(0xffffff))
   bub.position.set(0, 9.2, 0.75)
   g.add(bub)
-  const title = sign(twoLines(name), 8.8, 1.5, { fg: '#111', font: `900 SIZEpx Impact, 'Arial Black', sans-serif` })
+  const title = sign('ARCADE', 8.8, 1.5, { fg: '#111', font: `900 SIZEpx Impact, 'Arial Black', sans-serif` }) // short marquee name; rooms.json keeps the full one
   title.position.set(0, 9.2, 0.99)
   g.add(title)
   g.add(box(4.2, 0.32, 0.1, M.matte(0x111111), 0, 7.75, 0.95))
