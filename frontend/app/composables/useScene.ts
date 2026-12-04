@@ -40,14 +40,18 @@ const GradeShader = {
 // Shared three.js plumbing for every space: physically based renderer, soft shadows, reflection environment,
 // post-processing (AO, bloom, depth of field, grade, vignette), resize, render loop, disposal on unmount.
 // setup() builds the scene and returns the per-frame tick.
-export function useScene(host: Ref<HTMLElement | undefined>, setup: (ctx: SceneCtx) => (t: number, dt: number) => void) {
+export function useScene(
+  host: Ref<HTMLElement | undefined>,
+  setup: (ctx: SceneCtx) => (t: number, dt: number) => void,
+  look: { toneMapping?: THREE.ToneMapping; exposure?: number } = {}, // per-space override of LIGHTING
+) {
   let cleanup = () => {}
   onMounted(() => {
     const el = host.value!
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)) // post-processing cost grows with pixels
-    renderer.toneMapping = LIGHTING.toneMapping
-    renderer.toneMappingExposure = LIGHTING.exposure
+    renderer.toneMapping = look.toneMapping ?? LIGHTING.toneMapping
+    renderer.toneMappingExposure = look.exposure ?? LIGHTING.exposure
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
     el.appendChild(renderer.domElement)

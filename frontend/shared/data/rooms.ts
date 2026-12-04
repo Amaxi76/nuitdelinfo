@@ -80,7 +80,7 @@ export interface ExhibitRef {
   exhibit: Exhibit
 }
 
-export const museumName = "Musée de l'Agora"
+export const museumName = "Nexus Museum"
 export const rooms: Room[] = roomsData as Room[]
 
 export function findRoom(id: string): Room | undefined {

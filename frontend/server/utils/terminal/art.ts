@@ -4,7 +4,7 @@ import { ANSI, centerText, INNER, paint } from './ansi'
 export const TEMPLE_ASCII: string[] = [
   '                           /\\                           ',
   '                       ___/  \\___                       ',
-  '                  ____/   AGORA  \\____                  ',
+  '                  ____/   NEXUS  \\____                  ',
   '            _____/____________________\\_____            ',
   '           [================================]           ',
   '            ||  ||  ||   ╔════╗   ||  ||  ||            ',

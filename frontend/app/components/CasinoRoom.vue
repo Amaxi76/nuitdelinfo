@@ -446,7 +446,7 @@ const lotusFace = () =>
     g.fillText('« Sa fleur ne s’ouvre qu’une fois. »', 66, 630)
     g.fillStyle = '#ddd'
     g.font = '15px Georgia, serif'
-    g.fillText("Illus. Musée de l'Agora · 1993", 52, h - 40)
+    g.fillText("Illus. Nexus Museum · 1993", 52, h - 40)
   })
 const magicBack = () =>
   tex('magicBack', 256, 358, (g, w, h) => {

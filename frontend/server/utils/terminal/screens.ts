@@ -342,7 +342,7 @@ export function renderTourFrames(baseUrl: string, state: MuseumStateSnapshot): s
       boxTop(`VISITE GUIDEE ANIMEE — ETAPE ${s.step}/10`, ANSI.gold),
       boxEmpty(ANSI.gold),
       boxLine(paint(centerText('/\\', INNER), ANSI.bold, ANSI.gold), ANSI.gold),
-      boxLine(paint(centerText('____/  AGORA  \\____', INNER), ANSI.bold, ANSI.gold), ANSI.gold),
+      boxLine(paint(centerText('____/  NEXUS  \\____', INNER), ANSI.bold, ANSI.gold), ANSI.gold),
       boxLine(paint(centerText('[======================]', INNER), ANSI.gold), ANSI.gold),
       boxLine(paint(centerText(`||  ||  ${door}  ||  ||`, INNER), ANSI.cream), ANSI.gold),
       boxLine(paint(centerText(`||  ||  ${door}  ||  ||`, INNER), ANSI.cream), ANSI.gold),

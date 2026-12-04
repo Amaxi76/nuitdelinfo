@@ -76,7 +76,7 @@ describe('Terminal HTTP detection, parsing, and 80-column screens (curl-moi ça)
     const home = routeTerminalRequest({ method: 'GET', pathname: '/', baseUrl: BASE_URL })
     expect(home.status).toBe(200)
     assertTerminalLayout(home.body!)
-    expect(stripAnsi(home.body!)).toContain("MUSÉE DE L'AGORA")
+    expect(stripAnsi(home.body!)).toContain('NEXUS MUSEUM')
     expect(stripAnsi(home.body!)).toContain('/hall')
     expect(stripAnsi(home.body!)).toContain('/livre-dor')
 
