@@ -4,6 +4,7 @@ import { getMuseumState, resetMuseumState } from '../server/utils/museumState'
 import {
   COLS,
   detectTerminalClient,
+  formatShellCommand,
   parseRequestPayload,
   resolveBaseUrl,
   stripAnsi,
@@ -12,6 +13,7 @@ import {
 import { routeTerminalRequest, shouldInterceptPath } from '../server/utils/terminal/router'
 
 const BASE_URL = 'https://musee-agora.fr'
+const LONG_BASE_URL = 'https://nuitdelinfo26.romitou.workers.dev'
 const HTML_TAG_RE = /<(?:!doctype|html|head|body|div|span|p|a|h[1-6]|script|style|table|tr|td)\b/i
 
 function assertTerminalLayout(output: string) {
@@ -52,6 +54,8 @@ describe('Terminal HTTP detection, parsing, and 80-column screens (curl-moi ça)
     expect(shouldInterceptPath('/api/museum/state')).toBe(false)
     expect(shouldInterceptPath('/_nuxt/entry.js')).toBe(false)
     expect(shouldInterceptPath('/models/voitures/flying_car.glb')).toBe(false)
+    expect(shouldInterceptPath('/textures/sport/mbappe.jpg')).toBe(false)
+    expect(shouldInterceptPath('/memes/sons/sound.mp3')).toBe(false)
     expect(shouldInterceptPath('/favicon.ico')).toBe(false)
   })
 
@@ -185,5 +189,89 @@ describe('Terminal HTTP detection, parsing, and 80-column screens (curl-moi ça)
     const badExhibit = routeTerminalRequest({ method: 'POST', pathname: '/oeuvre/introuvable/aimer', baseUrl: BASE_URL })
     expect(badExhibit.status).toBe(404)
     assertTerminalLayout(badExhibit.body!)
+
+    const malformed = routeTerminalRequest({ method: 'GET', pathname: '/salle/%ZZ', baseUrl: BASE_URL })
+    expect(malformed.status).toBe(404)
+    assertTerminalLayout(malformed.body!)
+  })
+
+  it('never truncates full URIs on any screen even with long hostnames', () => {
+    const home = routeTerminalRequest({ method: 'GET', pathname: '/', baseUrl: LONG_BASE_URL })
+    assertTerminalLayout(home.body!)
+    const homePlain = stripAnsi(home.body!)
+    expect(homePlain).toContain(`${LONG_BASE_URL}/hall`)
+    expect(homePlain).toContain(`${LONG_BASE_URL}/salle/automobile`)
+    expect(homePlain).toContain(`${LONG_BASE_URL}/oeuvre/delorean`)
+    expect(homePlain).toContain(`${LONG_BASE_URL}/livre-dor`)
+    expect(homePlain).toContain(`${LONG_BASE_URL}/visite`)
+    expect(homePlain).toContain(`${LONG_BASE_URL}/oeuvre/delorean/aimer`)
+
+    const hall = routeTerminalRequest({ method: 'GET', pathname: '/hall', baseUrl: LONG_BASE_URL })
+    assertTerminalLayout(hall.body!)
+    const hallPlain = stripAnsi(hall.body!)
+    expect(hallPlain).toContain(`${LONG_BASE_URL}/salle/<id>`)
+    expect(hallPlain).toContain(`${LONG_BASE_URL}/livre-dor`)
+    expect(hallPlain).toContain(`${LONG_BASE_URL}/`)
+    expect(hallPlain).toContain('gourmandise')
+
+    for (const room of rooms) {
+      const res = routeTerminalRequest({ method: 'GET', pathname: `/salle/${room.id}`, baseUrl: LONG_BASE_URL })
+      assertTerminalLayout(res.body!)
+      const plain = stripAnsi(res.body!)
+      if (room.walls) {
+        const sampleId = room.walls[0].exhibits[0]!.id
+        expect(plain).toContain(`${LONG_BASE_URL}/oeuvre/${sampleId}`)
+        expect(plain).toContain(`${LONG_BASE_URL}/oeuvre/${sampleId}/aimer`)
+      } else {
+        expect(plain).toContain(`${LONG_BASE_URL}/salle/${room.id}`)
+        expect(plain).toContain(`${LONG_BASE_URL}/livre-dor`)
+      }
+      expect(plain).toContain('/hall')
+    }
+
+    for (const { room, exhibit } of getAllExhibits()) {
+      const res = routeTerminalRequest({ method: 'GET', pathname: `/oeuvre/${exhibit.id}`, baseUrl: LONG_BASE_URL })
+      assertTerminalLayout(res.body!)
+      const plain = stripAnsi(res.body!)
+      expect(plain).toContain(`${LONG_BASE_URL}/oeuvre/${exhibit.id}/aimer`)
+      expect(plain).toContain(`${LONG_BASE_URL}/salle/${room.id}`)
+    }
+
+    const guestbook = routeTerminalRequest({ method: 'GET', pathname: '/livre-dor', baseUrl: LONG_BASE_URL })
+    assertTerminalLayout(guestbook.body!)
+    const gbPlain = stripAnsi(guestbook.body!)
+    expect(gbPlain).toContain(`${LONG_BASE_URL}/livre-dor`)
+    expect(gbPlain).toContain(`${LONG_BASE_URL}/hall`)
+
+    const notFound = routeTerminalRequest({ method: 'GET', pathname: '/inexistant', baseUrl: LONG_BASE_URL })
+    assertTerminalLayout(notFound.body!)
+    const nfPlain = stripAnsi(notFound.body!)
+    expect(nfPlain).toContain(`${LONG_BASE_URL}/hall`)
+    expect(nfPlain).toContain(`${LONG_BASE_URL}/livre-dor`)
+    for (const room of rooms) {
+      expect(nfPlain).toContain(room.id)
+    }
+
+    const tour = routeTerminalRequest({ method: 'GET', pathname: '/visite', baseUrl: LONG_BASE_URL })
+    for (const frame of tour.streamFrames!) {
+      assertTerminalLayout(frame)
+    }
+    const tourPlain = tour.streamFrames!.map(stripAnsi).join('\n')
+    for (const room of rooms) {
+      expect(tourPlain).toContain(`${LONG_BASE_URL}/salle/${room.id}`)
+    }
+
+    // formatShellCommand wraps long commands cleanly with backslash continuation without dropping characters
+    const wrapped = formatShellCommand(
+      `curl -d "nom=Jury&message=Bravo" ${LONG_BASE_URL}/livre-dor`,
+      76,
+      '  ',
+    )
+    expect(wrapped.length).toBe(2)
+    expect(wrapped[0]!.endsWith(' \\')).toBe(true)
+    expect(wrapped[1]!.trim()).toBe(`${LONG_BASE_URL}/livre-dor`)
+    for (const line of wrapped) {
+      expect(visibleWidth(line)).toBeLessThanOrEqual(76)
+    }
   })
 })

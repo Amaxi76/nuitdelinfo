@@ -79,6 +79,94 @@ export function wrapText(text: string, maxWidth: number): string[] {
   return result
 }
 
+function tokenizeShellCommand(cmd: string): string[] {
+  const tokens: string[] = []
+  const re = /"[^"]*"|'[^']*'|\S+/g
+  let match: RegExpExecArray | null
+  while ((match = re.exec(cmd)) !== null) {
+    tokens.push(match[0])
+  }
+  return tokens
+}
+
+export function formatShellCommand(cmd: string, maxWidth: number, indent = '  '): string[] {
+  const clean = cmd.trim()
+  if (!clean) return []
+  if (visibleWidth(indent) + visibleWidth(clean) <= maxWidth) {
+    return [`${indent}${clean}`]
+  }
+  if (indent.length > 0 && visibleWidth(clean) <= maxWidth) {
+    return [clean]
+  }
+
+  const tokens = tokenizeShellCommand(clean)
+  const lines: string[] = []
+  let current = ''
+  let isFirstLine = true
+
+  const pickPrefix = (tokenWidth: number, reserve: number): string => {
+    const candidates = isFirstLine ? [indent, ''] : [`${indent}  `, indent, '']
+    for (const prefix of candidates) {
+      if (visibleWidth(prefix) + tokenWidth + reserve <= maxWidth) {
+        return prefix
+      }
+    }
+    return ''
+  }
+
+  const pushOversizedToken = (token: string, reserve: number) => {
+    const chars = Array.from(token)
+    const chunkWidth = Math.max(1, maxWidth)
+    for (let offset = 0; offset < chars.length; offset += chunkWidth) {
+      const slice = chars.slice(offset, offset + chunkWidth).join('')
+      const isLastChunk = offset + chunkWidth >= chars.length
+      if (!isLastChunk || visibleWidth(slice) + reserve > maxWidth) {
+        lines.push(slice)
+        isFirstLine = false
+      } else {
+        current = slice
+      }
+    }
+  }
+
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]!
+    const hasMore = i < tokens.length - 1
+    const reserve = hasMore ? 2 : 0
+    const tokenLen = visibleWidth(token)
+
+    if (current.length === 0) {
+      const prefix = pickPrefix(tokenLen, reserve)
+      if (visibleWidth(prefix) + tokenLen + reserve <= maxWidth) {
+        current = `${prefix}${token}`
+      } else {
+        pushOversizedToken(token, reserve)
+      }
+      continue
+    }
+
+    if (visibleWidth(current) + 1 + tokenLen + reserve <= maxWidth) {
+      current = `${current} ${token}`
+    } else {
+      lines.push(visibleWidth(current) + 2 <= maxWidth ? `${current} \\` : current)
+      isFirstLine = false
+      current = ''
+      const nextPrefix = pickPrefix(tokenLen, reserve)
+      if (visibleWidth(nextPrefix) + tokenLen + reserve <= maxWidth) {
+        current = `${nextPrefix}${token}`
+      } else {
+        pushOversizedToken(token, reserve)
+      }
+    }
+  }
+
+  if (current.length > 0) {
+    lines.push(current)
+  }
+
+  return lines
+}
+
 export function boxTop(title = '', borderColor: string = ANSI.gold): string {
   const cleanTitle = title ? ` ${truncate(title, COLS - 8)} ` : ''
   const rem = COLS - 2 - visibleWidth(cleanTitle)
@@ -122,7 +210,7 @@ export function progressBar(value: number, max: number, width: number, fillColor
   return `${paint('█'.repeat(filled), fillColor)}${paint('░'.repeat(empty), ANSI.slate)}`
 }
 
-const CLI_UA_PATTERN = /\b(curl|wget|httpie|libcurl|fetch|lwp-request|python-requests|aria2|xh|lynx|w3m)\b/i
+const CLI_UA_PATTERN = /\b(curl|wget|httpie|libcurl|fetch|lwp-request|python-requests|aria2|xh|lynx|w3m|powershell)\b/i
 
 export function detectTerminalClient(userAgent: string | undefined, accept: string | undefined): boolean {
   const ua = (userAgent ?? '').trim()
