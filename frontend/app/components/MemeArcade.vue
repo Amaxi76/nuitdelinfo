@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Police auto-hébergée (bundlée par Vite) : aucune requête vers Google Fonts.
+import '@fontsource/press-start-2p/latin.css'
 import type { Room } from '~/data/rooms'
 import { memes } from '~/data/memes'
 import {
@@ -11,7 +13,6 @@ import {
 
 defineProps<{ room: Room }>()
 const emit = defineEmits<{ exit: [] }>()
-useHead({ link: [{ rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap' }] })
 
 const N = memes.length
 const mod = (i: number) => wrapCarouselIndex(i, N)

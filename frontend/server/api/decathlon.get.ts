@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { proxiedImageUrl } from '../utils/imageProxy'
 import type {
   DecathlonCatalogResponse,
   DecathlonClimateBreakdown,
@@ -221,14 +222,14 @@ function parseSupermodel(raw: RawDecathlonFile, sourceFile: string): DecathlonPr
       colorHex: color?.colorHexa,
       price: minPrice,
       inStock,
-      image: m.medias?.images?.product?.[0]?.url,
+      image: proxiedImageUrl(m.medias?.images?.product?.[0]?.url),
     }
   })
 
   return models.map((m, idx) => {
     const productImgs = (m.medias?.images?.product ?? []).map((i) => i.url).filter((u): u is string => Boolean(u))
     const contextImgs = (m.medias?.images?.context ?? []).map((i) => i.url).filter((u): u is string => Boolean(u))
-    const images = [...productImgs, ...contextImgs]
+    const images = [...productImgs, ...contextImgs].map(proxiedImageUrl).filter((u): u is string => Boolean(u))
 
     const sizes: DecathlonSku[] = (m.skus ?? [])
       .filter((s) => typeof s.price === 'number')

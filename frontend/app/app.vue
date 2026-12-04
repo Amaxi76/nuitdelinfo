@@ -1,6 +1,7 @@
 <template>
   <NuxtRouteAnnouncer />
   <NuxtPage />
+  <SiteFooter />
 </template>
 
 <style>

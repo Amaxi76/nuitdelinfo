@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nuitdelinfo26",
+  "main": "./.output/server/index.mjs",
+  "compatibility_date": "2026-12-01",
+  // Privacy by design : pas de journaux de requêtes conservés chez Cloudflare (Workers Logs).
+  // Si vous réactivez, mettez à jour la politique de confidentialité (section 2.4).
+  "observability": {
+    "enabled": false
+  },
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./.output/public/"
+  }
+}

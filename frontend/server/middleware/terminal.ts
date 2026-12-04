@@ -1,6 +1,7 @@
 import { defineEventHandler, getHeaders, getQuery, getRequestURL, readRawBody, sendStream, setResponseHeader, setResponseStatus } from 'h3'
 import { detectTerminalClient, parseRequestPayload, resolveBaseUrl } from '../utils/terminal/ansi'
 import { routeTerminalRequest, shouldInterceptPath } from '../utils/terminal/router'
+import { getStatsDb, recordPageView } from '../utils/audience'
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -34,6 +35,9 @@ export default defineEventHandler(async (event) => {
     payload,
     baseUrl,
   })
+
+  // Mesure d'audience anonyme : la page consultée en terminal compte comme une page vue « terminal ».
+  await recordPageView(url.pathname, 'terminal', getStatsDb(event.context)).catch(() => undefined)
 
   setResponseStatus(event, response.status)
   setResponseHeader(event, 'Content-Type', 'text/plain; charset=utf-8')
