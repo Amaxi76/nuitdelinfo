@@ -156,7 +156,9 @@ function sports(name: string): Facade {
     door,
     update: (t) => {
       flames.forEach((f, i) => f.scale.set(1, 0.85 + 0.25 * Math.abs(Math.sin(t * (7 + i) + i * 2)), 1))
-      fires.forEach((l, i) => (l.intensity = 5 + 1.5 * Math.sin(t * 13 + i * 3) * Math.sin(t * 7.3)))
+      fires.forEach((l, i) => {
+        l.intensity = 5 + 1.5 * Math.sin(t * 13 + i * 3) * Math.sin(t * 7.3)
+      })
     },
   }
 }
@@ -570,7 +572,13 @@ function toilets(name: string): Facade {
   drop.userData.dynamic = true
   g.add(drop)
   g.add(pointLight(0xf2f8ff, 3, 10, 0, 5, 3))
-  return { group: g, door, update: (t) => (drop.position.y = 1.8 - ((t * 0.7) % 1) * 0.5) }
+  return {
+    group: g,
+    door,
+    update: (t) => {
+      drop.position.y = 1.8 - ((t * 0.7) % 1) * 0.5
+    },
+  }
 }
 
 // ——— Le Musée de la Culture Internet: glitching voxel mosaic, CRT-screen door, giant cursor, speech bubble ———

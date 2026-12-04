@@ -200,8 +200,10 @@ export function delorean(): Model {
     update: (t, active) => {
       open = ease(open, active ? 1 : 0, t, 1.6)
       for (const d of doors) d.pivot.rotation.x = -d.s * open * 1.2
-      arcMat.opacity = open * (0.35 + 0.35 * Math.random())
-      arcs.forEach((a, i) => (a.rotation.z = t * (2 + i) * (i % 2 ? -1 : 1)))
+      arcMat.opacity = open * (0.35 + 0.35 * (0.5 + 0.5 * Math.sin(t * 47.3) * Math.cos(t * 29.1)))
+      arcs.forEach((a, i) => {
+        a.rotation.z = t * (2 + i) * (i % 2 ? -1 : 1)
+      })
       fireMat.opacity = open * (0.5 + 0.3 * Math.sin(t * 23))
     },
   }
@@ -259,7 +261,9 @@ export function f1(): Model {
     object: g,
     update: (t, active) => {
       const speed = active ? 9 : 2.5
-      ws.forEach((w) => (w.rotation.z = -t * speed))
+      ws.forEach((w) => {
+        w.rotation.z = -t * speed
+      })
       chassis.position.y = 0.012 * Math.sin(t * 3.1) + 0.006 * Math.sin(t * 7.3)
       chassis.rotation.z = 0.004 * Math.sin(t * 2.3)
       drs.rotation.z = (active || Math.sin(t * 0.8) > 0.4 ? 1 : 0) * 0.75 // flap opens as on a straight
@@ -306,7 +310,9 @@ export function amphibious(): Model {
       hull.position.y = 0.035 * Math.sin(t * 1.3)
       hull.rotation.x = 0.025 * Math.sin(t * 0.9)
       hull.rotation.z = 0.02 * Math.sin(t * 1.1 + 1)
-      props.forEach((p) => (p.rotation.x = t * (active ? 18 : 6)))
+      props.forEach((p) => {
+        p.rotation.x = t * (active ? 18 : 6)
+      })
     },
   }
 }
@@ -341,8 +347,12 @@ export function flyingCar(): Model {
   return {
     object: g,
     update: (t, active) => {
-      fans.forEach((f, i) => (f.rotation.y = t * (active ? 30 : 18) * (i % 2 ? -1 : 1)))
-      thrust.forEach((m, i) => (m.opacity = (active ? 0.4 : 0.22) + 0.08 * Math.sin(t * 17 + i * 1.7)))
+      fans.forEach((f, i) => {
+        f.rotation.y = t * (active ? 30 : 18) * (i % 2 ? -1 : 1)
+      })
+      thrust.forEach((m, i) => {
+        m.opacity = (active ? 0.4 : 0.22) + 0.08 * Math.sin(t * 17 + i * 1.7)
+      })
       g.rotation.z = 0.025 * Math.sin(t * 0.7) // gentle pitch in the air
       g.rotation.x = 0.02 * Math.sin(t * 0.5 + 2)
     },

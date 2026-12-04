@@ -16,4 +16,9 @@ export const assets: Record<string, AssetConfig> = {
     size: 4.65, // longueur réelle ; le fichier est déjà à l'échelle
     hover: { glow: 0.15 },
   },
+  delorean: {
+    src: '/models/voitures/1981_dmc_delorean.glb', // Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 : crédit obligatoire, pas d'usage commercial
+    size: 5.2, // 4,2 m en vrai ; agrandie pour tenir son plateau à côté des autres voitures
+    hover: { glow: 0.12 },
+  },
 }

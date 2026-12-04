@@ -8,9 +8,9 @@ export type ModelKind =
   | 'discus' | 'halteres' | 'football'
   | 'portraitMbappe' | 'portraitMarchand' | 'sportComputer'
   | 'smartphone' | 'chip' | 'drone'
-  | 'cookie' | 'macarons' | 'chocolateBar'
+  | 'cookie' | 'macarons' | 'chocolateBar' | 'labCookie'
   | 'roulette' | 'dice' | 'chips'
-  | 'toilet' | 'paperRoll' | 'faucet'
+  | 'toilet' | 'paperRoll' | 'faucet' | 'shellToilet'
   | 'cursor' | 'modem' | 'emoji'
   | 'supra' | 'delorean' | 'f1' | 'amphibious' | 'flyingCar' | 'inflatableCar'
 
@@ -47,7 +47,12 @@ function woodWheel(): Model {
   const w = wheel(0.45, 0.05, 6, 0xa0522d)
   w.position.y = 0.5
   const g = new THREE.Group().add(w)
-  return { object: g, update: (t) => (w.rotation.z = -t) }
+  return {
+    object: g,
+    update: (t) => {
+      w.rotation.z = -t
+    },
+  }
 }
 
 function engine(): Model {
@@ -66,7 +71,9 @@ function engine(): Model {
   return {
     object: g,
     update: (t) => {
-      pistons.forEach((p, i) => (p.position.y = 0.65 + 0.07 * Math.sin(t * 6 + phases[i]!)))
+      pistons.forEach((p, i) => {
+        p.position.y = 0.65 + 0.07 * Math.sin(t * 6 + phases[i]!)
+      })
       pulley.rotation.x = t * 6
     },
   }
@@ -115,7 +122,14 @@ function battery(): Model {
   g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.08, 12), mat(0xcc2222), -0.3, 0.4, 0))
   g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.08, 12), mat(0x111111), 0.3, 0.4, 0))
   // A charge wave sweeps across the columns.
-  return { object: g, update: (t) => columns.forEach((m, i) => (m.emissiveIntensity = 0.2 + 0.8 * Math.max(0, Math.sin(t * 3 - i * 0.6)))) }
+  return {
+    object: g,
+    update: (t) => {
+      columns.forEach((m, i) => {
+        m.emissiveIntensity = 0.2 + 0.8 * Math.max(0, Math.sin(t * 3 - i * 0.6))
+      })
+    },
+  }
 }
 
 const lathe = (pts: [number, number][], m: THREE.Material, seg = 48) =>
@@ -240,7 +254,14 @@ function drone(): Model {
     g.add(rotor)
   }
   g.add(mesh(new THREE.SphereGeometry(0.02, 8, 8), M.light(0x30ff70, 4), 0.17, 0.5, 0))
-  return { object: g, update: (t) => rotors.forEach((r, i) => (r.rotation.y = t * 30 * (i % 2 ? 1 : -1))) } // opposite pairs
+  return {
+    object: g,
+    update: (t) => {
+      rotors.forEach((r, i) => {
+        r.rotation.y = t * 30 * (i % 2 ? 1 : -1)
+      })
+    },
+  } // opposite pairs
 }
 
 // ——— Gourmandise ———
@@ -273,6 +294,15 @@ function cookie(): Model {
   const c = cookieMesh(0.38)
   c.rotation.x = 1.2
   c.position.y = 0.5
+  return { object: new THREE.Group().add(c) }
+}
+
+// Laboratoire des cookies: standing cookie, chip face towards the visitor (+z), base on y = 0.
+function labCookie(): Model {
+  const r = 0.55
+  const c = cookieMesh(r)
+  c.rotation.x = Math.PI / 2
+  c.position.y = r
   return { object: new THREE.Group().add(c) }
 }
 
@@ -310,7 +340,10 @@ function roulette(): Model {
     const cx = s / 2
     nums.forEach((n, i) => {
       const a0 = (i / 37) * Math.PI * 2
-      c.fillStyle = n === 0 ? '#167a3a' : i % 2 ? '#141414' : '#9e1b1b'
+      let pocketColor = '#9e1b1b'
+      if (n === 0) pocketColor = '#167a3a'
+      else if (i % 2) pocketColor = '#141414'
+      c.fillStyle = pocketColor
       c.beginPath()
       c.moveTo(cx, cx)
       c.arc(cx, cx, cx, a0, a0 + (Math.PI * 2) / 37)
@@ -377,7 +410,12 @@ function dice(): Model {
   const b = die(0.3)
   b.position.set(0.22, 0.45, 0.05)
   b.rotation.set(-0.4, 1.1, 0.6)
-  return { object: new THREE.Group().add(a, b), update: (t) => (a.rotation.x = 0.3 + t * 0.7) }
+  return {
+    object: new THREE.Group().add(a, b),
+    update: (t) => {
+      a.rotation.x = 0.3 + t * 0.7
+    },
+  }
 }
 
 function chips(): Model {
@@ -410,6 +448,28 @@ function toilet(): Model {
   return { object: g }
 }
 
+// PLACEHOLDER of the toilet room's centrepiece (ToiletRoom.vue): toilet + nacre scallop shell slowly turning
+// beside it. To use the real file instead, add an entry for 'toilette-coquillage' in data/assets.ts.
+function shellToilet(): Model {
+  const g = new THREE.Group()
+  g.add(toilet().object)
+  const nacre = new THREE.MeshPhysicalMaterial({ color: 0xf6e9e0, roughness: 0.25, iridescence: 1, iridescenceIOR: 1.6, side: THREE.DoubleSide })
+  const shell = new THREE.Group()
+  // Fan of ribs over a cupped half disc, hinge at the bottom.
+  shell.add(mesh(new THREE.SphereGeometry(0.2, 32, 8, -Math.PI / 2, Math.PI, 0, 0.9).scale(1, 1, 0.35).rotateX(-Math.PI / 2), nacre, 0, 0, 0))
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI / 2 + ((i + 0.5) / 9) * Math.PI
+    const rib = mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.19, 8), nacre, Math.sin(a) * 0.09, Math.cos(a) * 0.09, 0.03)
+    rib.rotation.z = -a
+    shell.add(rib)
+  }
+  shell.add(mesh(new THREE.BoxGeometry(0.09, 0.04, 0.03), nacre, 0, -0.01, 0.01)) // hinge "ears"
+  const pivot = new THREE.Group().add(shell)
+  pivot.position.set(0.42, 0.72, 0.12)
+  g.add(pivot)
+  return { object: g, update: (t, active) => (pivot.rotation.y = t * (active ? 0.9 : 0.4)) }
+}
+
 function paperRoll(): Model {
   const g = new THREE.Group()
   const roll = lathe([[0.05, -0.12], [0.16, -0.12], [0.16, 0.12], [0.05, 0.12], [0.05, -0.12]], M.matte(0xfbfaf6, 0.9))
@@ -431,7 +491,12 @@ function faucet(): Model {
   g.add(handle)
   const drop = mesh(new THREE.SphereGeometry(0.018, 16, 12).scale(1, 1.4, 1), new THREE.MeshStandardMaterial({ color: 0xcfe8ff, roughness: 0, transparent: true, opacity: 0.7 }), 0.3, 0.3, 0)
   g.add(drop)
-  return { object: g, update: (t) => (drop.position.y = 0.3 - ((t * 0.6) % 1) * 0.3) }
+  return {
+    object: g,
+    update: (t) => {
+      drop.position.y = 0.3 - ((t * 0.6) % 1) * 0.3
+    },
+  }
 }
 
 // ——— Culture Internet ———
@@ -454,7 +519,15 @@ function modem(): Model {
     return m
   })
   g.add(mesh(new THREE.BoxGeometry(0.6, 0.012, 0.02), M.matte(0x333333, 0.5), 0, 0.33, 0.21))
-  return { object: g, update: (t) => leds.forEach((m, i) => (m.emissiveIntensity = i && Math.sin(t * (7 + i * 3) + i) > 0.2 ? 3 : i ? 0.1 : 2)) } // data lights flicker
+  return {
+    object: g,
+    update: (t) => {
+      leds.forEach((m, i) => {
+        if (i === 0) m.emissiveIntensity = 2
+        else m.emissiveIntensity = Math.sin(t * (7 + i * 3) + i) > 0.2 ? 3 : 0.1
+      })
+    },
+  } // data lights flicker
 }
 
 function emoji(): Model {
@@ -473,7 +546,14 @@ function emoji(): Model {
     g.add(t)
     return t
   })
-  return { object: g, update: (t) => tears.forEach((d, i) => (d.position.y = 0.6 - ((t * 0.5 + i * 0.5) % 1) * 0.3)) }
+  return {
+    object: g,
+    update: (t) => {
+      tears.forEach((d, i) => {
+        d.position.y = 0.6 - ((t * 0.5 + i * 0.5) % 1) * 0.3
+      })
+    },
+  }
 }
 
 function portraitMbappe(): Model {
@@ -521,6 +601,7 @@ export const buildModel: Record<ModelKind, () => Model> = {
   chip,
   drone,
   cookie,
+  labCookie,
   macarons,
   chocolateBar,
   roulette,
@@ -529,6 +610,7 @@ export const buildModel: Record<ModelKind, () => Model> = {
   toilet,
   paperRoll,
   faucet,
+  shellToilet,
   cursor,
   modem,
   emoji,

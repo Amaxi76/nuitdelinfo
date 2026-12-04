@@ -25,6 +25,59 @@ const bay = ref(startBay)
 const room = computed(() => rooms[bay.value]!)
 const hoverDoor = ref(false)
 
+interface TopItem {
+  id: string
+  name: string
+  roomId: string
+  likes: number
+}
+interface GuestEntry {
+  id: number
+  author: string
+  message: string
+  source: 'terminal' | 'web'
+  createdAt: string
+}
+
+const showGuestbook = ref(false)
+const topExhibits = ref<TopItem[]>([])
+const guestbookEntries = ref<GuestEntry[]>([])
+const totalLikes = ref(0)
+const authorInput = ref('')
+const messageInput = ref('')
+const submitting = ref(false)
+
+async function loadMuseumState() {
+  try {
+    const data = await $fetch<{ totalLikes: number; top: TopItem[]; guestbook: GuestEntry[] }>('/api/museum/state')
+    totalLikes.value = data.totalLikes
+    topExhibits.value = data.top
+    guestbookEntries.value = data.guestbook
+  } catch {
+    // Non-blocking: 3D gallery still works offline
+  }
+}
+
+async function toggleGuestbook() {
+  showGuestbook.value = !showGuestbook.value
+  if (showGuestbook.value) await loadMuseumState()
+}
+
+async function submitGuestbook() {
+  if (!messageInput.value.trim() || submitting.value) return
+  submitting.value = true
+  try {
+    const data = await $fetch<{ guestbook: GuestEntry[] }>('/api/museum/guestbook', {
+      method: 'POST',
+      body: { author: authorInput.value, message: messageInput.value },
+    })
+    guestbookEntries.value = data.guestbook
+    messageInput.value = ''
+  } finally {
+    submitting.value = false
+  }
+}
+
 // Camera state. Yaw 0 faces the entrances (−z).
 const pos = new THREE.Vector3(startBay * BAY, EYE, route.query.salle ? VIEW_Z - 2 : 13)
 const vel = new THREE.Vector3()
@@ -37,7 +90,9 @@ let auto: { to: THREE.Vector3; onArrive?: () => void } | null = { to: new THREE.
 let leaving = false
 
 const keys = new Set<string>()
-const faceEntrances = () => (targetYaw = Math.round(targetYaw / (Math.PI * 2)) * Math.PI * 2)
+const faceEntrances = () => {
+  targetYaw = Math.round(targetYaw / (Math.PI * 2)) * Math.PI * 2
+}
 
 function goTo(i: number) {
   if (leaving) return
@@ -64,6 +119,7 @@ function exitMuseum() {
 }
 
 function onKeyDown(e: KeyboardEvent) {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
   if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return
   if (e.key === 'Enter' || e.code === 'Space') enter()
   else if (e.code === 'PageUp') goTo(bay.value - 1)
@@ -77,6 +133,7 @@ onMounted(() => {
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onBlur)
+  void loadMuseumState()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
@@ -100,7 +157,10 @@ useScene(host, ({ scene, camera, canvas }) => {
   floor.position.set(midX, 0, DEPTH / 2)
   floor.userData.noCast = true
   scene.add(floor)
-  const shell = (m: THREE.Mesh) => ((m.userData.noCast = true), m)
+  const shell = (m: THREE.Mesh) => {
+    m.userData.noCast = true
+    return m
+  }
   scene.add(shell(box(len, HEIGHT, 0.6, stone, midX, HEIGHT / 2, -0.3)))
   scene.add(shell(box(len, HEIGHT, 0.6, stone, midX, HEIGHT / 2, DEPTH + 0.3)))
   scene.add(shell(box(0.6, HEIGHT, DEPTH, stone, X_MIN - 3.3, HEIGHT / 2, DEPTH / 2)))
@@ -251,6 +311,36 @@ useScene(host, ({ scene, camera, canvas }) => {
     <div ref="host" class="canvas" />
 
     <NuxtLink to="/" class="hud back">← Sortir du musée</NuxtLink>
+    <button class="hud guestbook-toggle" @click="toggleGuestbook">
+      Livre d'or &amp; Palmarès (♥ {{ totalLikes }})
+    </button>
+
+    <aside v-if="showGuestbook" class="hud guestbook-panel" role="dialog" aria-label="Livre d'or et palmarès">
+      <div class="gb-head">
+        <h3>Palmarès &amp; Livre d'or</h3>
+        <button class="gb-close" aria-label="Fermer" @click="showGuestbook = false">×</button>
+      </div>
+      <p class="gb-sub">État partagé en direct avec la version terminal (curl)</p>
+      <ul class="gb-top">
+        <li v-for="item in topExhibits" :key="item.id">
+          <span>{{ item.name }}</span>
+          <strong>♥ {{ item.likes }}</strong>
+        </li>
+      </ul>
+      <form class="gb-form" @submit.prevent="submitGuestbook">
+        <label for="gb-author" class="sr-only">Votre nom</label>
+        <input id="gb-author" v-model="authorInput" type="text" maxlength="28" placeholder="Votre nom (optionnel)" />
+        <label for="gb-message" class="sr-only">Votre message</label>
+        <input id="gb-message" v-model="messageInput" type="text" maxlength="160" required placeholder="Votre message dans le livre d'or…" />
+        <button type="submit" :disabled="submitting">Signer</button>
+      </form>
+      <ul class="gb-list">
+        <li v-for="entry in guestbookEntries.slice(0, 8)" :key="entry.id">
+          <span class="gb-tag" :class="entry.source">{{ entry.source === 'terminal' ? 'CLI' : 'WEB' }}</span>
+          <strong>{{ entry.author }}</strong> : {{ entry.message }}
+        </li>
+      </ul>
+    </aside>
     <p class="hud help">
       <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : marcher ·
       <kbd>Maj</kbd> : courir · glisser la souris : regarder · clic sur une porte ou <kbd>Entrée</kbd> : entrer
@@ -275,6 +365,23 @@ useScene(host, ({ scene, camera, canvas }) => {
 .canvas { position: absolute; inset: 0; cursor: grab; }
 .hud { position: absolute; z-index: 1; }
 .back { top: 16px; left: 16px; color: inherit; text-decoration: none; padding: 8px 16px; border-radius: 999px; background: #14110ecc; backdrop-filter: blur(6px); }
+.guestbook-toggle { top: 16px; left: 196px; padding: 8px 16px; border-radius: 999px; background: #14110ecc; border: 1px solid #e9c86a66; backdrop-filter: blur(6px); font: 500 14px/1.3 system-ui, sans-serif; }
+.guestbook-panel { top: 64px; left: 16px; width: min(360px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; padding: 14px 16px; border-radius: 10px; background: #14110ef0; border: 1px solid #e9c86a88; backdrop-filter: blur(10px); font: 13px/1.45 system-ui, sans-serif; z-index: 4; }
+.gb-head { display: flex; justify-content: space-between; align-items: center; }
+.gb-head h3 { margin: 0; color: #e9c86a; font-size: 1rem; }
+.gb-close { background: transparent; font-size: 1.3rem; padding: 0 6px; }
+.gb-sub { margin: 2px 0 10px; opacity: 0.7; font-size: 0.78rem; }
+.gb-top, .gb-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.gb-top li { display: flex; justify-content: space-between; padding: 4px 8px; border-radius: 6px; background: #ffffff0d; }
+.gb-top strong { color: #ff6b6b; }
+.gb-form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.gb-form input { padding: 6px 10px; border-radius: 6px; border: 1px solid #ffffff2a; background: #0c0a08; color: #f6f1e7; font: inherit; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.gb-form button { padding: 7px 12px; border-radius: 6px; background: #e9c86a; color: #14110e; font-weight: 600; }
+.gb-list li { padding: 5px 8px; border-radius: 6px; background: #ffffff08; word-break: break-word; }
+.gb-tag { display: inline-block; margin-right: 6px; padding: 1px 5px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; }
+.gb-tag.terminal { background: #124b5c; color: #6ef2ff; }
+.gb-tag.web { background: #5a1f4a; color: #ffb3ec; }
 .help { top: 16px; right: 16px; margin: 0; max-width: 420px; text-align: right; font: 13px/1.6 system-ui, sans-serif; color: #f6f1e7; text-shadow: 0 1px 3px #000c; }
 kbd { display: inline-block; min-width: 1.4em; padding: 0 4px; margin: 0 1px; border: 1px solid #f6f1e780; border-radius: 4px; text-align: center; font-size: 12px; }
 button { font: inherit; cursor: pointer; border: none; color: inherit; }

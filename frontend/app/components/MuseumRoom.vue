@@ -15,10 +15,11 @@ const emit = defineEmits<{ exit: [] }>()
 
 // Views clockwise from above: 0 left wall, 1 front wall, 2 right wall, 3 exit door (behind the entry point).
 const DOOR = 3
+const walls = props.room.walls! // wall-less rooms use ToiletRoom
 const stage = stages[props.room.stage ?? 'classic']
 const ROOM = stage.size // square room, metres
 const view = ref(1)
-const title = (v: number) => (v === DOOR ? 'Sortie' : props.room.walls[v]!.title)
+const title = (v: number) => (v === DOOR ? 'Sortie' : walls[v]!.title)
 const leftView = computed(() => (view.value + 3) % 4)
 const rightView = computed(() => (view.value + 1) % 4)
 
@@ -28,6 +29,35 @@ const computerZoomed = ref(false)
 const computerModalOpen = ref(false)
 const mouse = reactive({ x: 0, y: 0 })
 const host = ref<HTMLDivElement>()
+const likesById = ref<Record<string, number>>({})
+const liking = ref(false)
+
+async function refreshLikes() {
+  try {
+    const data = await $fetch<{ likes: Record<string, number> }>('/api/museum/state')
+    likesById.value = data.likes
+  } catch {
+    // Non-blocking: 3D exhibition stays usable even if API is unavailable
+  }
+}
+
+async function likeSelected() {
+  if (!selected.value || liking.value) return
+  liking.value = true
+  try {
+    const data = await $fetch<{ allLikes: Record<string, number> }>('/api/museum/like', {
+      method: 'POST',
+      body: { exhibitId: selected.value.id },
+    })
+    likesById.value = data.allLikes
+  } finally {
+    liking.value = false
+  }
+}
+
+onMounted(() => {
+  void refreshLikes()
+})
 
 let targetYaw = 0
 let disposed = false
@@ -109,7 +139,7 @@ useScene(host, ({ scene, camera, canvas }) => {
   // exhibit.display, falling back to the stage's defaults (a row of pedestals).
   type Live = { holder: THREE.Group; model: Model; exhibit: Exhibit; phase: number; yaw: number; fx: Fx; top: number; base: number; show: ReturnType<typeof presentation>; stand: Stand }
   const live: Live[] = []
-  props.room.walls.forEach((wall, w) => {
+  walls.forEach((wall, w) => {
     const { yaw, fwd, right } = wallFrame(w)
     wall.exhibits.forEach((exhibit, j) => {
       const d = exhibit.display ?? {}
@@ -281,6 +311,12 @@ useScene(host, ({ scene, camera, canvas }) => {
         <button class="close" aria-label="Fermer" @click="selected = null">×</button>
         <h2>{{ selected.name }}</h2>
         <p class="teaser">{{ selected.teaser }}</p>
+        <div class="sheet-actions">
+          <button class="like-btn" :disabled="liking" @click="likeSelected">
+            ♥ Coup de cœur ({{ likesById[selected.id] ?? 0 }})
+          </button>
+          <span class="sync-hint">Synchronisé avec le terminal curl</span>
+        </div>
         <div class="body">
           <p>{{ selected.description }}</p>
           <ul>
@@ -314,6 +350,10 @@ button:hover, button:focus-visible { background: #000d; outline: 2px solid #fff8
 .sheet { position: absolute; z-index: 3; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(760px, calc(100% - 24px)); max-height: 38vh; display: flex; flex-direction: column; box-sizing: border-box; padding: 18px 22px 14px; border-radius: 14px; border: 1px solid #ffffff1a; background: #121418d9; backdrop-filter: blur(10px); box-shadow: 0 10px 40px #0008; line-height: 1.5; }
 .sheet h2 { margin: 0 40px 0 0; font-size: 1.2rem; }
 .sheet .teaser { margin: 2px 0 8px; opacity: 0.7; font-size: 0.9rem; }
+.sheet-actions { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.like-btn { background: var(--accent); padding: 6px 14px; font-size: 0.88rem; font-weight: 600; }
+.like-btn:disabled { opacity: 0.6; cursor: wait; }
+.sync-hint { font-size: 0.78rem; opacity: 0.65; }
 .sheet .body { overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
 .sheet .body p { margin: 0 0 8px; }
 .sheet ul { margin: 0; padding-left: 18px; }
