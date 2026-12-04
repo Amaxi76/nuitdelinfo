@@ -31,7 +31,7 @@ const DEFAULT_GUESTBOOK: GuestbookEntry[] = [
   {
     id: 1,
     author: 'Le Conservateur',
-    message: "Bienvenue au Musée de l'Agora ! Laissez une trace depuis le web ou curl.",
+    message: "Bienvenue au Nexus Museum ! Laissez une trace depuis le web ou curl.",
     source: 'terminal',
     createdAt: '2026-12-04T00:00:00.000Z',
   },

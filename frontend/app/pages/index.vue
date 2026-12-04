@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import * as THREE from 'three'
 import { museumName } from '~/data/rooms'
-import { box, column, marble, pediment, sign } from '~/museum/architecture'
-import { M, worldUV } from '~/museum/materials'
-import { LIGHTING } from '~/museum/lighting'
+import { TEMPLE, buildTempleScene } from '~/museum/templeScene'
 
 const host = ref<HTMLDivElement>()
 const hoverDoor = ref(false)
@@ -14,104 +12,52 @@ function enter() {
   if (!entering) entering = now || 1e-3 // stay truthy even on the very first frame
 }
 
-useScene(host, ({ scene, camera, canvas }) => {
-  scene.background = new THREE.Color(0x9ec9ea)
-  scene.fog = new THREE.Fog(0x9ec9ea, 60, 160)
-  scene.add(new THREE.HemisphereLight(0xdfeaff, 0xcdb98f, 0.6))
-  const sun = new THREE.DirectionalLight(0xfff0d0, 3.2)
-  sun.position.set(14, 28, 22)
-  sun.castShadow = true
-  sun.shadow.mapSize.set(2048, 2048)
-  Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 })
-  sun.target.position.set(0, 0, -16)
-  sun.shadow.bias = -0.0004
-  scene.add(sun.target)
-  scene.add(sun)
-  const ground = new THREE.Mesh(worldUV(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), 4), M.stone(0xcbb894))
-  ground.userData.noCast = true
-  scene.add(ground)
+useScene(
+  host,
+  ({ scene, camera, canvas }) => {
+    const { door, update } = buildTempleScene(scene)
+    const { TOP, WALL, CZ } = TEMPLE
 
-  // Temple centred on z = -18: six steps up to the stylobate (top at y = 1.5).
-  const m = marble()
-  scene.environmentIntensity = LIGHTING.env.exterior
-  const CZ = -18
-  for (let i = 0; i < 6; i++) scene.add(box(26 - i * 0.6, 0.25, 16 - i * 0.6, m, 0, 0.125 + i * 0.25, CZ))
-  const TOP = 1.5
-  const COL_H = 7
-  for (let i = 0; i < 8; i++) {
-    for (const z of [CZ + 6, CZ - 6]) {
-      const c = column(COL_H, 0.55, m)
-      c.position.set(-10.5 + i * 3, TOP, z)
-      scene.add(c)
+    const start = new THREE.Vector3(0, 1.7, 13)
+    const look = new THREE.Vector3(0, 7.4, CZ)
+    const approach = new THREE.Vector3(0, 0.15, -1.4) // slight lean towards the door while it is hovered
+    const inside = new THREE.Vector3(0, TOP + 1.7, WALL + 1.6)
+    const doorCentre = new THREE.Vector3(0, TOP + 3, WALL)
+    camera.position.copy(start)
+    camera.lookAt(look)
+
+    canvas.addEventListener('pointermove', (e) => {
+      hoverDoor.value = !entering && pickAt(e, camera, [door]) === 'door'
+      canvas.style.cursor = hoverDoor.value ? 'pointer' : 'default'
+    })
+    canvas.addEventListener('click', (e) => {
+      if (pickAt(e, camera, [door])) enter()
+    })
+
+    let glow = 0
+    return (t) => {
+      now = t
+      glow = THREE.MathUtils.lerp(glow, hoverDoor.value || entering ? 1 : 0, 0.08)
+      update(t, glow, camera)
+      if (!entering) {
+        camera.position.copy(start).addScaledVector(approach, glow)
+        camera.position.x += Math.sin(t * 0.2) * 0.6 // idle sway so the scene feels alive
+        camera.lookAt(look)
+        return
+      }
+      // Walk across the forecourt and up the stair to the door, then hand over to the hall.
+      const k = Math.min((t - entering) / 3, 1)
+      const e = k * k * (3 - 2 * k)
+      camera.position.lerpVectors(start, inside, e)
+      camera.lookAt(look.clone().lerp(doorCentre, e))
+      if (k === 1 && entering > 0) {
+        entering = -1 // navigate once
+        navigateTo('/hall')
+      }
     }
-  }
-  for (let i = 1; i < 4; i++) {
-    for (const x of [-10.5, 10.5]) {
-      const c = column(COL_H, 0.55, m)
-      c.position.set(x, TOP, CZ + 6 - i * 3)
-      scene.add(c)
-    }
-  }
-  // Entablature: architrave + frieze carrying the museum name, then the pediment.
-  const ENT = TOP + COL_H
-  scene.add(box(23.5, 0.6, 13.5, m, 0, ENT + 0.3, CZ))
-  scene.add(box(23.5, 1.1, 13.5, M.stone(0xe2d6bf), 0, ENT + 1.15, CZ))
-  const name = sign(museumName.toUpperCase(), 14, 0.9, { fg: '#6a5232', shadow: true })
-  name.position.set(0, ENT + 1.15, CZ + 6.76)
-  scene.add(name)
-  scene.add(box(24.2, 0.3, 14.2, m, 0, ENT + 1.85, CZ))
-  const ped = pediment(24.2, 3.2, 14.2, m)
-  ped.position.set(0, ENT + 2, CZ)
-  scene.add(ped)
-
-  // Cella wall with the great bronze door.
-  scene.add(box(15, COL_H, 0.6, M.stone(0xe3d7c0), 0, TOP + COL_H / 2, CZ + 2))
-  const doorMat = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, metalness: 0.7, roughness: 0.35, emissive: 0xffc870, emissiveIntensity: 0 })
-  const door = new THREE.Group()
-  door.add(box(3.4, 5.4, 0.25, doorMat))
-  door.add(box(0.06, 5.4, 0.3, new THREE.MeshStandardMaterial({ color: 0x3a2410 }))) // split between the two leaves
-  door.add(box(4.2, 0.35, 0.4, M.metal(0xb8953a, 0.3), 0, 2.85, 0))
-  door.position.set(0, TOP + 2.7, CZ + 2.35)
-  door.userData.pick = 'door'
-  scene.add(door)
-  const doorLight = new THREE.PointLight(0xffd9a0, 0, 12)
-  doorLight.position.set(0, TOP + 4, CZ + 5)
-  scene.add(doorLight)
-
-  const start = new THREE.Vector3(0, 1.7, 4)
-  const inside = new THREE.Vector3(0, TOP + 1.7, CZ + 3.2)
-  const look = new THREE.Vector3(0, 6.5, CZ)
-  camera.position.copy(start)
-  camera.lookAt(look)
-
-  canvas.addEventListener('pointermove', (e) => {
-    hoverDoor.value = !entering && pickAt(e, camera, [door]) === 'door'
-    canvas.style.cursor = hoverDoor.value ? 'pointer' : 'default'
-  })
-  canvas.addEventListener('click', (e) => {
-    if (pickAt(e, camera, [door])) enter()
-  })
-
-  return (t) => {
-    now = t
-    doorMat.emissiveIntensity = THREE.MathUtils.lerp(doorMat.emissiveIntensity, hoverDoor.value || entering ? 0.35 : 0, 0.1)
-    doorLight.intensity = doorMat.emissiveIntensity * 60
-    if (!entering) {
-      camera.position.x = Math.sin(t * 0.2) * 0.6 // idle sway so the scene feels alive
-      camera.lookAt(look)
-      return
-    }
-    // Walk up the steps to the door, then hand over to the hall.
-    const k = Math.min((t - entering) / 2.2, 1)
-    const e = k * k * (3 - 2 * k)
-    camera.position.lerpVectors(start, inside, e)
-    camera.lookAt(look.clone().lerp(new THREE.Vector3(0, TOP + 2.5, CZ), e))
-    if (k === 1 && entering > 0) {
-      entering = -1 // navigate once
-      navigateTo('/hall')
-    }
-  }
-})
+  },
+  { toneMapping: THREE.ACESFilmicToneMapping, exposure: 0.85 },
+)
 </script>
 
 <template>

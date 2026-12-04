@@ -7,7 +7,6 @@ import {
   buildMemeArcadeScene,
   computeCardStyle,
   computeSlotStyle,
-  playMemeJingle,
   wrapCarouselIndex,
 } from '~/museum/memeArcadeScene'
 
@@ -95,17 +94,27 @@ const stickUp = () => {
 
 const muted = ref(false)
 let stopSound = () => {}
-let actx: AudioContext | undefined
 function play() {
   stopSound()
   stopSound = () => {}
-  if (muted.value) return
   const m = meme.value
-  if (!m.sound) {
-    actx ??= new AudioContext()
-    stopSound = playMemeJingle(actx, active.value)
-    return
-  }
+  // Videos keep playing when muted (silently); only their sound follows the mute button.
+  if (m.video) return void nextTick(() => {
+    const v = document.querySelector<HTMLVideoElement>('.slot.active video')
+    if (!v) return
+    v.currentTime = 0
+    v.muted = muted.value
+    v.play().catch((err) => {
+      console.warn(`[memes] ${m.id}: ${m.video} not played with sound`, err)
+      v.muted = true // browser refused sound (no click yet): show it silently
+      void v.play().catch(() => {})
+    })
+    stopSound = () => {
+      v.muted = true
+      v.pause()
+    }
+  })
+  if (muted.value || !m.sound) return // cards without a sound file stay silent
   const a = new Audio(m.sound)
   a.play().catch((err) => console.warn(`[memes] ${m.id}: ${m.sound} not played`, err))
   stopSound = () => a.pause()
@@ -129,7 +138,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   stopSound()
-  void actx?.close()
 })
 
 const host = ref<HTMLDivElement>()
@@ -146,7 +154,7 @@ useScene(host, ({ scene, camera }) => {
     <div ref="host" class="canvas" />
 
     <div class="cabinet">
-      <header class="marquee"><h1>MUSÉE DES MÊMES</h1></header>
+      <header class="marquee"><h1>ARCADE</h1></header>
 
       <section class="screen" aria-roledescription="carrousel" :aria-label="room.name">
         <div class="track">
@@ -164,8 +172,10 @@ useScene(host, ({ scene, camera }) => {
             <div class="float">
               <div class="card" :class="'fx-' + s.m.effect" :style="[{ '--mc': s.m.color }, s.k === 0 ? cardStyle : {}]">
                 <div class="face front">
-                  <div class="art" :style="s.m.image ? { backgroundImage: `url(${s.m.image})` } : undefined" />
-                  <div v-if="!s.m.image" class="pop"><span class="big">{{ s.m.emoji }}</span></div>
+                  <div class="art" :class="{ media: s.m.image || s.m.video }" :style="s.m.image ? { backgroundImage: `url(${s.m.image})` } : undefined">
+                    <video v-if="s.m.video" :src="s.m.video" muted loop playsinline preload="metadata" />
+                  </div>
+                  <div v-if="!s.m.image && !s.m.video" class="pop"><span class="big">{{ s.m.emoji }}</span></div>
                   <div class="fx"><span v-for="i in 8" :key="i" class="p" :style="{ '--i': i }">{{ s.m.particle }}</span></div>
                   <div class="label">
                     <h3>{{ s.m.title }}</h3>
@@ -207,7 +217,6 @@ useScene(host, ({ scene, camera }) => {
           <button class="arc b5" aria-label="Retour au hall" @click="emit('exit')"><span>⏏</span><small>SORTIE</small></button>
         </div>
       </footer>
-      <p class="hint">Glissez la carte pour la faire pivoter · ← → pour changer · ↑ pour la retourner · M pour le son</p>
     </div>
   </div>
 </template>
@@ -265,6 +274,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .edge.b { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2)); }
 
 .art { position: absolute; inset: 22px 12px 34%; border-radius: 6px; background: radial-gradient(circle at 50% 45%, var(--mc), #12081f 75%) center / cover no-repeat; box-shadow: inset 0 0 0 1px #fff3, inset 0 0 30px #000a; overflow: hidden; }
+.art video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.art.media::after { opacity: 0.4; }
 .art::after { content: ''; position: absolute; inset: 0; background-image: linear-gradient(#fff1 1px, #0000 1px), linear-gradient(90deg, #fff1 1px, #0000 1px); background-size: 16px 16px; }
 .pop { position: absolute; inset: 22px 12px 34%; display: grid; place-items: center; transform: translateZ(34px); pointer-events: none; }
 .big { font-size: calc(var(--h) * 0.24); line-height: 1; filter: drop-shadow(0 6px 10px #000a); }
@@ -333,7 +344,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .active .fx-riner .p { animation: impact 2.2s ease-out infinite; }
 @keyframes impact { 0%, 17% { opacity: 0 } 20% { opacity: 1; transform: rotate(calc(var(--i) * 45deg)) translateY(-10px) scale(0.6) } 50%, 100% { opacity: 0; transform: rotate(calc(var(--i) * 45deg)) translateY(calc(var(--h) * -0.2)) scale(1.2) } }
 
-.fx-kirk .art { filter: grayscale(1) contrast(1.1); }
+.fx-kirk .art:not(.media) { filter: grayscale(1) contrast(1.1); }
 .fx-kirk .big { filter: grayscale(1); }
 .active .fx-kirk .art::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(#fff0 0%, #ffffff22 50%, #fff0 100%) 0 0 / 100% 30% no-repeat; animation: sweep 3s linear infinite; }
 @keyframes sweep { from { background-position: 0 -40% } to { background-position: 0 140% } }
@@ -359,8 +370,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .b5 { --b: #ff4fd8; }
 .led { width: 7px; height: 7px; border-radius: 50%; background: #21ff8a; box-shadow: 0 0 6px #21ff8a; }
 .off .led { background: #ff2d4a; box-shadow: 0 0 6px #ff2d4a; }
-.hint { margin: 0; padding: 6px 0 8px; text-align: center; font-size: 0.75rem; color: #b9b0d6; background: #160d2c; margin-inline: -8px; }
 
-@media (max-width: 640px) { .stick { display: none; } .arc span { width: 44px; height: 44px; } .hint { display: none; } }
+@media (max-width: 640px) { .stick { display: none; } .arc span { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .face *, .float, .marquee h1, .screen::before { animation: none !important; } .punch { opacity: 1; } }
 </style>

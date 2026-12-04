@@ -7,7 +7,6 @@ import {
   buildMemeArcadeScene,
   computeCardStyle,
   computeSlotStyle,
-  playMemeJingle,
   wrapCarouselIndex,
 } from '~/museum/memeArcadeScene'
 import { buildToiletRoomScene } from '~/museum/toiletRoomScene'
@@ -46,7 +45,7 @@ describe('Special exhibition 3D scenes (CookieLab & ToiletRoom)', () => {
     expect(holder.children).toContain(alt.object)
   })
 
-  it('builds and animates the MemeArcade synthwave scene, carousel styles, and 8-bit jingle', () => {
+  it('builds and animates the MemeArcade synthwave scene, and carousel styles', () => {
     expect(wrapCarouselIndex(-1, 10)).toBe(9)
     expect(wrapCarouselIndex(12, 10)).toBe(2)
 
@@ -62,30 +61,5 @@ describe('Special exhibition 3D scenes (CookieLab & ToiletRoom)', () => {
     update(1.2, 0.05, '#2ad4ff')
     expect(grid.position.z).toBeGreaterThanOrEqual(0)
     expect(rgb.intensity).toBeGreaterThan(0)
-
-    let stopped = 0
-    const mockCtx = {
-      currentTime: 0,
-      destination: {},
-      resume: () => Promise.resolve(),
-      createGain: () => ({
-        gain: { setValueAtTime: () => {}, linearRampToValueAtTime: () => {} },
-        connect: () => ({}),
-        disconnect: () => {},
-      }),
-      createOscillator: () => ({
-        type: 'sine',
-        frequency: { setValueAtTime: () => {} },
-        connect: (target: unknown) => target,
-        start: () => {},
-        stop: () => {
-          stopped++
-        },
-      }),
-    } as unknown as AudioContext
-
-    const stop = playMemeJingle(mockCtx, 2)
-    stop()
-    expect(stopped).toBe(2)
   })
 })

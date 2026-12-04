@@ -9,6 +9,7 @@ import {
   galleryPlant,
   lockerBench,
   racketWallDisplay,
+  SPORT_DOOR_OPENING,
   sportExitDoor,
   trophyPedestal,
 } from '../sportProps'
@@ -197,7 +198,17 @@ export const sportGallery: Stage = {
 
     const wallMat = M.plaster(0xf2f2ee)
     const ceilingMat = M.plaster(0xfafafa)
-    scene.add(hallShell(R, H, R, wallMat, sportsParquetMaterial(), ceilingMat))
+    const shell = hallShell(R, H, R, wallMat, sportsParquetMaterial(), ceilingMat)
+    // Mur de sortie (+z) rebâti avec une baie : les battants s'ouvrent dans le renfoncement de la porte, pas dans le mur.
+    const mats = shell.material as THREE.Material[]
+    mats[4] = mats[4]!.clone()
+    mats[4].visible = false
+    const ow = SPORT_DOOR_OPENING.w * this.doorScale
+    const oh = SPORT_DOOR_OPENING.h * this.doorScale
+    const side = (R - ow) / 2
+    for (const s of [-1, 1]) scene.add(box(side, H, 0.02, wallMat, s * (R - side) / 2, H / 2, R / 2 + 0.01))
+    scene.add(box(ow, H - oh, 0.02, wallMat, 0, (H + oh) / 2, R / 2 + 0.01))
+    scene.add(shell)
     scene.add(courtMarkingsOverlay())
 
     // Éclairage global naturel, clair et dynamique

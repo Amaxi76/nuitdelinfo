@@ -13,16 +13,21 @@ const brushedAlu = () => M.brushed(0xc7cdd6)
 const galleryWhite = () => M.matte(0xf5f6f8, 0.45)
 
 // ——— 1. Porte de sortie thématique Sport (vue intérieure) ———
-// Style vestiaire d'athlète haut de gamme / porte d'arène moderne :
-// double battant acier clair satiné, hublots vitrés cerclés inox, grilles d'aération subtiles,
-// encadrement aux lignes dynamiques de piste d'athlétisme et tapis de piste au sol.
+// Porte de gymnase : double battant en acier peint, vitrage armé étroit, barre anti-panique,
+// plaque de protection alu et ferme-porte, dans un encadrement aux lignes de piste d'athlétisme.
+const DOOR_W = 2.8
+const DOOR_H = 2.9
+const RECESS = 1.6 // les battants s'ouvrent vers l'extérieur sur ~1,25 m : le mur recule d'autant derrière la porte
+// Baie à découper dans le mur (unités porte, x doorScale), masquée par l'encadrement.
+export const SPORT_DOOR_OPENING = { w: DOOR_W + 0.2, h: DOOR_H + 0.1 }
+
 export function sportExitDoor(roomSize: number): ExitDoor {
-  const W = 2.8
-  const H = 2.9
+  const W = DOOR_W
+  const H = DOOR_H
   const g = new THREE.Group()
 
   const frameMat = navySteel()
-  const leafMat = M.matte(0xe6eaef, 0.35)
+  const leafMat = M.matte(0x24548f, 0.4) // acier peint bleu gymnase
   const trimMat = blackSteel()
   const chrome = M.metal(0xd8dde4, 0.18)
   const trackOrange = M.matte(0xd95632, 0.55)
@@ -46,10 +51,32 @@ export function sportExitDoor(roomSize: number): ExitDoor {
   // Seuil aluminium brossé
   g.add(box(W + 0.4, 0.025, 0.36, brushedAlu(), 0, 0.0125, 0.16))
 
-  // Lumière naturelle visible derrière les battants à l'ouverture
-  const daylight = box(W - 0.04, H - 0.02, 0.02, M.light(0xfff7ea, 1.25), 0, H / 2, 0.02)
+  // Renfoncement derrière la porte (le mur de la salle y est découpé) : assez profond pour les battants ouverts.
+  const { w: OW, h: OH } = SPORT_DOOR_OPENING
+  const recessMat = galleryWhite()
+  for (const s of [-1, 1]) g.add(box(0.02, OH, RECESS, recessMat, s * (OW / 2 + 0.01), OH / 2, -RECESS / 2))
+  g.add(box(OW + 0.04, 0.02, RECESS, recessMat, 0, OH + 0.01, -RECESS / 2))
+  g.add(box(OW, 0.01, RECESS, M.matte(0x9aa3ad, 0.6), 0, -0.004, -RECESS / 2))
+  // Lumière naturelle au fond du renfoncement, visible à l'ouverture
+  const daylight = box(OW, OH, 0.02, M.light(0xfff7ea, 1.25), 0, OH / 2, -RECESS + 0.02)
   daylight.userData.noCast = true
   g.add(daylight)
+
+  // Verre armé : maillage fin en losange
+  const wiredGlass = drawnTex('sportWiredGlass', 128, (c, sz) => {
+    c.fillStyle = '#e8f1fb'
+    c.fillRect(0, 0, sz, sz)
+    c.strokeStyle = 'rgba(70,80,95,0.55)'
+    c.lineWidth = 1.5
+    for (let i = -sz; i < sz * 2; i += 16) {
+      c.beginPath()
+      c.moveTo(i, 0)
+      c.lineTo(i + sz, sz)
+      c.moveTo(i, sz)
+      c.lineTo(i + sz, 0)
+      c.stroke()
+    }
+  })
 
   // Double battant articulé sur pivots latéraux
   const leafW = W / 2 - 0.02
@@ -58,57 +85,27 @@ export function sportExitDoor(roomSize: number): ExitDoor {
     pivot.position.set(side * (W / 2), 0, 0.12)
 
     const cx = -side * (leafW / 2)
-    // Panneau principal
+    // Panneau en acier peint et bordure sombre
     pivot.add(box(leafW, H - 0.04, 0.08, leafMat, cx, H / 2, 0))
-    // Bordure périmétrique sombre
     pivot.add(box(leafW, 0.04, 0.09, trimMat, cx, 0.04, 0))
     pivot.add(box(leafW, 0.04, 0.09, trimMat, cx, H - 0.04, 0))
     pivot.add(box(0.035, H - 0.04, 0.09, trimMat, -side * (leafW - 0.02), H / 2, 0))
 
-    // Bande graphique horizontale subtile (style vestiaire pro)
-    pivot.add(box(leafW - 0.12, 0.045, 0.012, trackBlue, cx, 1.15, 0.044))
-    pivot.add(box(leafW - 0.12, 0.02, 0.012, trackOrange, cx, 1.09, 0.044))
+    // Vitrage armé étroit, côté battement, dans un cadre acier
+    const vx = -side * (leafW - 0.38)
+    pivot.add(box(0.4, 1.0, 0.012, trimMat, vx, 1.85, 0.044))
+    const glass = box(0.32, 0.92, 0.01, new THREE.MeshStandardMaterial({ map: wiredGlass, color: 0xdbeafe, emissive: 0xbfd9f8, emissiveIntensity: 0.3, roughness: 0.1 }), vx, 1.85, 0.052)
+    glass.userData.noCast = true
+    pivot.add(glass)
 
-    // Hublot circulaire vitré façon porte de gymnase / arène moderne
-    const portY = 1.98
-    const portR = 0.28
-    const bezel = new THREE.Mesh(new THREE.TorusGeometry(portR, 0.032, 14, 40), chrome)
-    bezel.position.set(cx, portY, 0.045)
-    pivot.add(bezel)
-    const innerRing = new THREE.Mesh(new THREE.TorusGeometry(portR - 0.03, 0.015, 10, 36), trimMat)
-    innerRing.position.set(cx, portY, 0.04)
-    pivot.add(innerRing)
-    // Vitre du hublot avec léger reflet lumineux
-    const glassDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(portR - 0.032, 36),
-      new THREE.MeshStandardMaterial({
-        color: 0xdbeafe,
-        emissive: 0xbfd9f8,
-        emissiveIntensity: 0.32,
-        roughness: 0.08,
-        metalness: 0.1,
-      }),
-    )
-    glassDisc.position.set(cx, portY, 0.046)
-    glassDisc.userData.noCast = true
-    pivot.add(glassDisc)
+    // Barre anti-panique horizontale inox sur deux boîtiers
+    const barL = leafW - 0.3
+    pivot.add(cyl(0.022, 0.022, barL, chrome, cx, 1.0, 0.13, 16).rotateZ(Math.PI / 2))
+    for (const ex of [cx - barL / 2, cx + barL / 2]) pivot.add(box(0.09, 0.12, 0.1, trimMat, ex, 1.0, 0.09))
 
-    // Grille d'aération subtile (style casier / vestiaire d'athlète haut de gamme)
-    const louverW = leafW * 0.58
-    pivot.add(box(louverW + 0.05, 0.44, 0.014, trimMat, cx, 0.56, 0.042))
-    for (let i = 0; i < 7; i++) {
-      const ly = 0.4 + i * 0.052
-      const slat = box(louverW - 0.02, 0.024, 0.024, brushedAlu(), cx, ly, 0.05)
-      slat.rotation.x = 0.35
-      pivot.add(slat)
-    }
-
-    // Poignée / barre de poussée verticale inox
-    const hx = -side * (leafW - 0.16)
-    pivot.add(cyl(0.016, 0.016, 0.72, chrome, hx, 1.24, 0.11, 16))
-    for (const dy of [-0.3, 0.3]) {
-      pivot.add(cyl(0.012, 0.012, 0.075, chrome, hx, 1.24 + dy, 0.07, 12).rotateX(Math.PI / 2))
-    }
+    // Plaque de protection alu en bas, ferme-porte en haut côté charnière
+    pivot.add(box(leafW - 0.04, 0.3, 0.008, brushedAlu(), cx, 0.19, 0.044))
+    pivot.add(box(0.36, 0.07, 0.07, trimMat, -side * 0.3, H - 0.16, 0.08))
 
     g.add(pivot)
     return pivot
