@@ -98,7 +98,10 @@ function marbleTex(base: number, vein: number, seed: number, grout = false) {
 
 function std(key: string, make: () => THREE.Material) {
   let m = matCache.get(key)
-  if (!m) matCache.set(key, (m = make()))
+  if (!m) {
+    m = make()
+    matCache.set(key, m)
+  }
   return m
 }
 
@@ -111,7 +114,18 @@ export function worldUV<G extends THREE.BufferGeometry>(geo: G, tile = 2): G {
     const ax = Math.abs(n.getX(i))
     const ay = Math.abs(n.getY(i))
     const az = Math.abs(n.getZ(i))
-    const [a, b] = ax >= ay && ax >= az ? [p.getZ(i), p.getY(i)] : ay >= az ? [p.getX(i), p.getZ(i)] : [p.getX(i), p.getY(i)]
+    let a: number
+    let b: number
+    if (ax >= ay && ax >= az) {
+      a = p.getZ(i)
+      b = p.getY(i)
+    } else if (ay >= az) {
+      a = p.getX(i)
+      b = p.getZ(i)
+    } else {
+      a = p.getX(i)
+      b = p.getY(i)
+    }
     uv[i * 2] = a / tile
     uv[i * 2 + 1] = b / tile
   }

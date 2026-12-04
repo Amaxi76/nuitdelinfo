@@ -7,5 +7,5 @@ if (!room) throw createError({ statusCode: 404, statusMessage: 'Salle introuvabl
 </script>
 
 <template>
-  <MuseumRoom :room="room!" @exit="navigateTo({ path: '/hall', query: { salle: room!.id } })" />
+  <MuseumRoom :room="room" @exit="navigateTo({ path: '/hall', query: { salle: room.id } })" />
 </template>
