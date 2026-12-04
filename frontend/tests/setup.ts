@@ -87,11 +87,31 @@ function createMockCanvas() {
   }
 }
 
+function createMockElement(tag: string) {
+  if (tag === 'canvas') return createMockCanvas()
+  if (tag === 'img') {
+    return {
+      width: 256,
+      height: 256,
+      src: '',
+      crossOrigin: null as string | null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }
+  }
+  return {}
+}
+
 if (typeof globalThis.document === 'undefined') {
-  ;(globalThis as unknown as { document: { createElement: (tag: string) => unknown } }).document = {
-    createElement: (tag: string) => {
-      if (tag === 'canvas') return createMockCanvas()
-      return {}
-    },
+  ;(
+    globalThis as unknown as {
+      document: {
+        createElement: (tag: string) => unknown
+        createElementNS: (_ns: string, tag: string) => unknown
+      }
+    }
+  ).document = {
+    createElement: (tag: string) => createMockElement(tag),
+    createElementNS: (_ns: string, tag: string) => createMockElement(tag),
   }
 }

@@ -143,4 +143,25 @@ describe('Nitro API endpoints and terminal middleware', () => {
     vi.useRealTimers()
     expect(chunks.length).toBeGreaterThan(5)
   })
+
+  it('loads and parses the Decathlon sports catalogue via filesystem fallback', async () => {
+    const g = globalThis as unknown as { defineEventHandler?: <T>(fn: T) => T }
+    const prev = g.defineEventHandler
+    g.defineEventHandler = <T>(fn: T) => fn
+    try {
+      const mod = await import('../server/api/decathlon.get')
+      const handler = mod.default as unknown as () => Promise<{
+        products: unknown[]
+        categories: string[]
+        sports: string[]
+        brands: string[]
+      }>
+      const catalog = await handler()
+      expect(catalog.products.length).toBeGreaterThan(0)
+      expect(catalog.categories.length).toBeGreaterThan(0)
+      expect(catalog.brands.length).toBeGreaterThan(0)
+    } finally {
+      g.defineEventHandler = prev
+    }
+  })
 })
