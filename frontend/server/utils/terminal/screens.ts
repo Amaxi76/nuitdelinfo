@@ -257,6 +257,8 @@ export function renderRoom(baseUrl: string, roomId: string, state: MuseumStateSn
     let specialDesc = 'Rotonde de marbre et d\'or dédiée aux toilettes au coquillage : fiche technique complète et pièce maîtresse interactive dans le navigateur 3D.'
     if (room.cookieLab) {
       specialDesc = 'Laboratoire des Cookies : 5 biscuits légendaires exposés sur 3 murs (Cookie RGPD, Recette originale, Cookiemaker 3000, Space Cookie) à explorer en 3D.'
+    } else if (room.casino) {
+      specialDesc = 'Casino de velours et d\'or : grande table de blackjack jouable avec coach IA (probabilités, stratégie, comptage Hi-Lo), légende du vieil homme et vitrine des artefacts de la chance, en 3D dans le navigateur.'
     } else if (room.arcade) {
       specialDesc = 'Borne d\'arcade géante présentant 10 cartes collector des mèmes qui ont marqué Internet, avec effets sonores et animations 3D dans le navigateur.'
     }

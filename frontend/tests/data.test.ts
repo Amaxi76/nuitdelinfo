@@ -28,7 +28,7 @@ describe('Museum catalogue data (rooms, assets, cookies, memes & toilettes)', ()
       if (room.walls) {
         expect(room.walls).toHaveLength(3)
       } else {
-        expect(room.cookieLab || room.arcade || room.id === 'commodites').toBeTruthy()
+        expect(room.cookieLab || room.arcade || room.casino || room.id === 'commodites').toBeTruthy()
       }
     }
   })

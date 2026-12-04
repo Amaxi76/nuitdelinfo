@@ -6,7 +6,7 @@ export type ModelKind =
   | 'portraitMbappe' | 'portraitMarchand' | 'sportComputer'
   | 'smartphone' | 'chip' | 'drone'
   | 'cookie' | 'macarons' | 'chocolateBar'
-  | 'roulette' | 'dice' | 'chips'
+  | 'roulette'
   | 'toilet' | 'paperRoll' | 'faucet'
   | 'cursor' | 'modem' | 'emoji'
   | 'supra' | 'delorean' | 'f1' | 'amphibious' | 'flyingCar' | 'inflatableCar'
@@ -70,6 +70,7 @@ export interface Room {
   walls?: [left: Wall, front: Wall, right: Wall]
   arcade?: boolean
   cookieLab?: boolean
+  casino?: boolean
 }
 
 export interface ExhibitRef {
