@@ -1,56 +1,41 @@
 <script setup lang="ts">
-import * as THREE from 'three'
 import type { Room } from '~/data/rooms'
 import { memes } from '~/data/memes'
-import { box } from '~/museum/architecture'
-import { M } from '~/museum/materials'
+import {
+  buildMemeArcadeScene,
+  computeCardStyle,
+  computeSlotStyle,
+  playMemeJingle,
+  wrapCarouselIndex,
+} from '~/museum/memeArcadeScene'
 
-// Salle 7: a giant retro arcade cabinet in a synthwave hall. The 3D hall is the three.js scene (same plumbing as
-// the other rooms); the cabinet, its CRT and the cards are HTML/CSS 3D on top, so the cards stay crisp and cheap.
 defineProps<{ room: Room }>()
 const emit = defineEmits<{ exit: [] }>()
 useHead({ link: [{ rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap' }] })
 
 const N = memes.length
-const mod = (i: number) => ((i % N) + N) % N
-const pos = ref(0) // unbounded: the carousel keeps turning in the same direction past 10 → 1
+const mod = (i: number) => wrapCarouselIndex(i, N)
+const pos = ref(0)
 const active = computed(() => mod(pos.value))
 const meme = computed(() => memes[active.value]!)
-// Cards at offsets −3..3 around the centre, keyed by absolute slot so Vue slides them instead of swapping them.
 const slots = computed(() => [-3, -2, -1, 0, 1, 2, 3].map((k) => ({ key: pos.value + k, k, m: memes[mod(pos.value + k)]!, n: mod(pos.value + k) + 1 })))
 
-// Centre card rotation, degrees, free on both axes.
 const rx = ref(0)
 const ry = ref(0)
 const dragging = ref(false)
 function step(n: number) {
   if (!n) return
   pos.value += n
-  rx.value = ry.value = 0
+  rx.value = 0
+  ry.value = 0
 }
 const flip = () => {
   ry.value = Math.round(ry.value / 180) * 180 + 180
 }
 
-function slotStyle(k: number) {
-  const a = Math.abs(k)
-  return {
-    transform: `translateX(${k * 64}%) translateZ(${-a * 170}px) rotateY(${-Math.sign(k) * Math.min(a, 1) * 30}deg) scale(${k ? 0.82 : 1.06})`,
-    zIndex: 10 - a,
-    visibility: a >= 3 ? ('hidden' as const) : undefined,
-  }
-}
-const cardStyle = computed(() => {
-  const r = THREE.MathUtils.degToRad
-  return {
-    transform: `rotateX(${rx.value}deg) rotateY(${ry.value}deg)`,
-    transition: dragging.value ? 'none' : undefined,
-    '--px': `${50 + 45 * Math.sin(r(ry.value))}%`,
-    '--py': `${50 - 45 * Math.sin(r(rx.value))}%`,
-  }
-})
+const slotStyle = computeSlotStyle
+const cardStyle = computed(() => computeCardStyle(rx.value, ry.value, dragging.value))
 
-// Pointer: drag the centre card to spin it; click or swipe a side card to bring it to the centre.
 let down = { x: 0, y: 0, lx: 0, ly: 0, k: 99 }
 function onDown(e: PointerEvent, k: number) {
   ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
@@ -65,13 +50,17 @@ function onMove(e: PointerEvent) {
   down.ly = e.clientY
 }
 function onUp(e: PointerEvent, k: number) {
-  if (dragging.value) return (dragging.value = false)
+  if (dragging.value) {
+    dragging.value = false
+    return
+  }
   if (down.k !== k) return
   const dx = e.clientX - down.x
-  step(Math.abs(dx) > 30 ? (dx < 0 ? 1 : -1) : k)
+  let delta = k
+  if (Math.abs(dx) > 30) delta = dx < 0 ? 1 : -1
+  step(delta)
 }
 
-// Joystick: push left/right for previous/next, up/down to flip the card. Latches until it comes back to centre.
 const jx = ref(0)
 const jy = ref(0)
 let latched = false
@@ -88,47 +77,34 @@ function stickMove(e: PointerEvent) {
   const s = Math.min(1, 24 / (l || 1))
   jx.value = dx * s
   jy.value = dy * s
-  if (latched) latched = l > 8
-  else if (Math.abs(dx) > 20) (step(Math.sign(dx)), (latched = true))
-  else if (Math.abs(dy) > 20) (flip(), (latched = true))
+  if (latched) {
+    latched = l > 8
+  } else if (Math.abs(dx) > 20) {
+    step(Math.sign(dx))
+    latched = true
+  } else if (Math.abs(dy) > 20) {
+    flip()
+    latched = true
+  }
 }
 const stickUp = () => {
   jx.value = 0
   jy.value = 0
 }
 
-// Audio: the centred card's sound plays on arrival and cuts the previous one. Mute survives card changes.
 const muted = ref(false)
 let stopSound = () => {}
 let actx: AudioContext | undefined
-// shortcut: 8-bit placeholder jingle when a meme has no `sound` file yet; delete once every sound is provided.
-function jingle(i: number) {
-  actx ??= new AudioContext()
-  void actx.resume()
-  const g = actx.createGain()
-  const o = actx.createOscillator()
-  o.type = 'square'
-  o.connect(g).connect(actx.destination)
-  const t0 = actx.currentTime
-  const notes = [0, 4, 7, 12, 7, 4, 12, 16].map((s, n) => s + ((i + n) % 3 === 0 ? -5 : 0))
-  notes.forEach((s, n) => o.frequency.setValueAtTime(196 * 2 ** ((i + s) / 12), t0 + n * 0.12))
-  const end = t0 + notes.length * 0.12
-  g.gain.setValueAtTime(0.05, t0)
-  g.gain.setValueAtTime(0.05, end - 0.03)
-  g.gain.linearRampToValueAtTime(0, end)
-  o.start(t0)
-  o.stop(end)
-  return () => {
-    try { o.stop() } catch {} // already ended
-    g.disconnect()
-  }
-}
 function play() {
   stopSound()
   stopSound = () => {}
   if (muted.value) return
   const m = meme.value
-  if (!m.sound) return void (stopSound = jingle(active.value))
+  if (!m.sound) {
+    actx ??= new AudioContext()
+    stopSound = playMemeJingle(actx, active.value)
+    return
+  }
   const a = new Audio(m.sound)
   a.play().catch((err) => console.warn(`[memes] ${m.id}: ${m.sound} not played`, err))
   stopSound = () => a.pause()
@@ -147,7 +123,7 @@ function onKey(e: KeyboardEvent) {
 }
 onMounted(() => {
   window.addEventListener('keydown', onKey)
-  play() // allowed: the visitor clicked the hall door to get here
+  play()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
@@ -155,57 +131,11 @@ onBeforeUnmount(() => {
   void actx?.close()
 })
 
-// Backdrop: synthwave hall — dark glossy floor, scrolling neon grid, striped sun, neon pillars, and an RGB light
-// that takes the colour of the centred meme.
 const host = ref<HTMLDivElement>()
 useScene(host, ({ scene, camera }) => {
-  const bg = 0x0a0614
-  scene.background = new THREE.Color(bg)
-  scene.fog = new THREE.Fog(bg, 12, 70)
-  camera.position.set(0, 1.6, 9) // walks in on arrival
-  camera.rotation.x = 0.06
-
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: bg, roughness: 0.3, metalness: 0.6 }))
-  floor.userData.noCast = true
-  const grid = new THREE.GridHelper(200, 100) // 2 m cells: scrolling it by 2 m loops seamlessly
-  const gridMat = grid.material as THREE.LineBasicMaterial
-  gridMat.vertexColors = false
-  grid.position.y = 0.01
-  scene.add(floor, grid)
-
-  const c = document.createElement('canvas')
-  c.width = c.height = 256
-  const g = c.getContext('2d')!
-  const grad = g.createLinearGradient(0, 0, 0, 256)
-  grad.addColorStop(0, '#ffe14d')
-  grad.addColorStop(1, '#ff2d95')
-  g.fillStyle = grad
-  g.beginPath()
-  g.arc(128, 128, 128, 0, Math.PI * 2)
-  g.fill()
-  g.globalCompositeOperation = 'destination-out'
-  for (let y = 140, h = 3; y < 256; y += 18, h += 2) g.fillRect(0, y, 256, h)
-  const tex = new THREE.CanvasTexture(c)
-  tex.colorSpace = THREE.SRGBColorSpace
-  const sun = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false }))
-  sun.position.set(0, 9, -75)
-  scene.add(sun)
-
-  for (let z = -4, i = 0; z > -64; z -= 9, i++)
-    for (const s of [-1, 1]) scene.add(box(0.16, 7, 0.16, M.light(i % 2 ? 0x2ad4ff : 0xff4fd8, 2.2), s * 9, 3.5, z))
-
-  scene.add(new THREE.HemisphereLight(0x7c5cff, 0x0a0614, 0.4))
-  const rgb = new THREE.PointLight(0xffffff, 60, 30, 2)
-  rgb.position.set(0, 4, 0)
-  scene.add(rgb)
-  const target = new THREE.Color()
-
+  const { update } = buildMemeArcadeScene(scene, camera)
   return (t, dt) => {
-    camera.position.z += (4 - camera.position.z) * Math.min(1, dt * 1.5)
-    grid.position.z = (t * 3) % 2
-    target.set(meme.value.color)
-    rgb.color.lerp(target, Math.min(1, dt * 3))
-    gridMat.color.lerp(target, Math.min(1, dt * 3))
+    update(t, dt, meme.value.color)
   }
 })
 </script>
