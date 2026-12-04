@@ -68,8 +68,9 @@ function createMockContext2D() {
     fillText: () => {},
     strokeText: () => {},
     measureText: (text: string) => {
-      const match = /(\d+(?:\.\d+)?)px/.exec(currentFont)
-      const px = match ? Number(match[1]) : 16
+      const pxToken = currentFont.split(/\s+/).find((part) => part.endsWith('px'))
+      const parsed = pxToken ? Number.parseFloat(pxToken.slice(0, -2)) : Number.NaN
+      const px = Number.isFinite(parsed) && parsed > 0 ? parsed : 16
       return { width: text.length * px * 0.58 }
     },
   }

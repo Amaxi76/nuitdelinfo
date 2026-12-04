@@ -53,7 +53,7 @@ async function likeSelected() {
 }
 
 onMounted(() => {
-  refreshLikes()
+  void refreshLikes()
 })
 
 let targetYaw = 0

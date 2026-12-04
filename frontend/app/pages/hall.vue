@@ -133,7 +133,7 @@ onMounted(() => {
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onBlur)
-  loadMuseumState()
+  void loadMuseumState()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
@@ -328,8 +328,10 @@ useScene(host, ({ scene, camera, canvas }) => {
         </li>
       </ul>
       <form class="gb-form" @submit.prevent="submitGuestbook">
-        <input v-model="authorInput" type="text" maxlength="28" placeholder="Votre nom (optionnel)" />
-        <input v-model="messageInput" type="text" maxlength="160" required placeholder="Votre message dans le livre d'or…" />
+        <label for="gb-author" class="sr-only">Votre nom</label>
+        <input id="gb-author" v-model="authorInput" type="text" maxlength="28" placeholder="Votre nom (optionnel)" />
+        <label for="gb-message" class="sr-only">Votre message</label>
+        <input id="gb-message" v-model="messageInput" type="text" maxlength="160" required placeholder="Votre message dans le livre d'or…" />
         <button type="submit" :disabled="submitting">Signer</button>
       </form>
       <ul class="gb-list">
@@ -374,6 +376,7 @@ useScene(host, ({ scene, camera, canvas }) => {
 .gb-top strong { color: #ff6b6b; }
 .gb-form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 .gb-form input { padding: 6px 10px; border-radius: 6px; border: 1px solid #ffffff2a; background: #0c0a08; color: #f6f1e7; font: inherit; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .gb-form button { padding: 7px 12px; border-radius: 6px; background: #e9c86a; color: #14110e; font-weight: 600; }
 .gb-list li { padding: 5px 8px; border-radius: 6px; background: #ffffff08; word-break: break-word; }
 .gb-tag { display: inline-block; margin-right: 6px; padding: 1px 5px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; }
