@@ -29,7 +29,7 @@ describe('Shared catalogue helpers & museum state store', () => {
     expect(findRoom('inconnue')).toBeUndefined()
 
     const all = getAllExhibits()
-    expect(all.length).toBeGreaterThanOrEqual(20)
+    expect(all.length).toBeGreaterThanOrEqual(15) // wall exhibits only: the casino, cookie lab, arcade and toilets have none
     const first = all[0]!
     expect(findExhibit(first.exhibit.id)?.room.id).toBe(first.room.id)
     expect(findExhibit('introuvable')).toBeUndefined()
