@@ -45,7 +45,12 @@ function woodWheel(): Model {
   const w = wheel(0.45, 0.05, 6, 0xa0522d)
   w.position.y = 0.5
   const g = new THREE.Group().add(w)
-  return { object: g, update: (t) => (w.rotation.z = -t) }
+  return {
+    object: g,
+    update: (t) => {
+      w.rotation.z = -t
+    },
+  }
 }
 
 function engine(): Model {
@@ -64,7 +69,9 @@ function engine(): Model {
   return {
     object: g,
     update: (t) => {
-      pistons.forEach((p, i) => (p.position.y = 0.65 + 0.07 * Math.sin(t * 6 + phases[i]!)))
+      pistons.forEach((p, i) => {
+        p.position.y = 0.65 + 0.07 * Math.sin(t * 6 + phases[i]!)
+      })
       pulley.rotation.x = t * 6
     },
   }
@@ -113,7 +120,14 @@ function battery(): Model {
   g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.08, 12), mat(0xcc2222), -0.3, 0.4, 0))
   g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.08, 12), mat(0x111111), 0.3, 0.4, 0))
   // A charge wave sweeps across the columns.
-  return { object: g, update: (t) => columns.forEach((m, i) => (m.emissiveIntensity = 0.2 + 0.8 * Math.max(0, Math.sin(t * 3 - i * 0.6)))) }
+  return {
+    object: g,
+    update: (t) => {
+      columns.forEach((m, i) => {
+        m.emissiveIntensity = 0.2 + 0.8 * Math.max(0, Math.sin(t * 3 - i * 0.6))
+      })
+    },
+  }
 }
 
 const lathe = (pts: [number, number][], m: THREE.Material, seg = 48) =>
@@ -238,7 +252,14 @@ function drone(): Model {
     g.add(rotor)
   }
   g.add(mesh(new THREE.SphereGeometry(0.02, 8, 8), M.light(0x30ff70, 4), 0.17, 0.5, 0))
-  return { object: g, update: (t) => rotors.forEach((r, i) => (r.rotation.y = t * 30 * (i % 2 ? 1 : -1))) } // opposite pairs
+  return {
+    object: g,
+    update: (t) => {
+      rotors.forEach((r, i) => {
+        r.rotation.y = t * 30 * (i % 2 ? 1 : -1)
+      })
+    },
+  } // opposite pairs
 }
 
 // ——— Gourmandise ———
@@ -317,7 +338,10 @@ function roulette(): Model {
     const cx = s / 2
     nums.forEach((n, i) => {
       const a0 = (i / 37) * Math.PI * 2
-      c.fillStyle = n === 0 ? '#167a3a' : i % 2 ? '#141414' : '#9e1b1b'
+      let pocketColor = '#9e1b1b'
+      if (n === 0) pocketColor = '#167a3a'
+      else if (i % 2) pocketColor = '#141414'
+      c.fillStyle = pocketColor
       c.beginPath()
       c.moveTo(cx, cx)
       c.arc(cx, cx, cx, a0, a0 + (Math.PI * 2) / 37)
@@ -384,7 +408,12 @@ function dice(): Model {
   const b = die(0.3)
   b.position.set(0.22, 0.45, 0.05)
   b.rotation.set(-0.4, 1.1, 0.6)
-  return { object: new THREE.Group().add(a, b), update: (t) => (a.rotation.x = 0.3 + t * 0.7) }
+  return {
+    object: new THREE.Group().add(a, b),
+    update: (t) => {
+      a.rotation.x = 0.3 + t * 0.7
+    },
+  }
 }
 
 function chips(): Model {
@@ -460,7 +489,12 @@ function faucet(): Model {
   g.add(handle)
   const drop = mesh(new THREE.SphereGeometry(0.018, 16, 12).scale(1, 1.4, 1), new THREE.MeshStandardMaterial({ color: 0xcfe8ff, roughness: 0, transparent: true, opacity: 0.7 }), 0.3, 0.3, 0)
   g.add(drop)
-  return { object: g, update: (t) => (drop.position.y = 0.3 - ((t * 0.6) % 1) * 0.3) }
+  return {
+    object: g,
+    update: (t) => {
+      drop.position.y = 0.3 - ((t * 0.6) % 1) * 0.3
+    },
+  }
 }
 
 // ——— Culture Internet ———
@@ -483,7 +517,15 @@ function modem(): Model {
     return m
   })
   g.add(mesh(new THREE.BoxGeometry(0.6, 0.012, 0.02), M.matte(0x333333, 0.5), 0, 0.33, 0.21))
-  return { object: g, update: (t) => leds.forEach((m, i) => (m.emissiveIntensity = i && Math.sin(t * (7 + i * 3) + i) > 0.2 ? 3 : i ? 0.1 : 2)) } // data lights flicker
+  return {
+    object: g,
+    update: (t) => {
+      leds.forEach((m, i) => {
+        if (i === 0) m.emissiveIntensity = 2
+        else m.emissiveIntensity = Math.sin(t * (7 + i * 3) + i) > 0.2 ? 3 : 0.1
+      })
+    },
+  } // data lights flicker
 }
 
 function emoji(): Model {
@@ -502,7 +544,14 @@ function emoji(): Model {
     g.add(t)
     return t
   })
-  return { object: g, update: (t) => tears.forEach((d, i) => (d.position.y = 0.6 - ((t * 0.5 + i * 0.5) % 1) * 0.3)) }
+  return {
+    object: g,
+    update: (t) => {
+      tears.forEach((d, i) => {
+        d.position.y = 0.6 - ((t * 0.5 + i * 0.5) % 1) * 0.3
+      })
+    },
+  }
 }
 
 export const buildModel: Record<ModelKind, () => Model> = {

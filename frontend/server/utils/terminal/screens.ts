@@ -1,0 +1,361 @@
+import {
+  findExhibit,
+  findRoom,
+  getAllExhibits,
+  museumName,
+  rooms,
+  type Room,
+} from '../../../shared/data/rooms'
+import {
+  getExhibitLikes,
+  getRoomLikes,
+  getTopExhibits,
+  getTotalLikes,
+  type MuseumStateSnapshot,
+} from '../museumState'
+import {
+  ANSI,
+  boxBottom,
+  boxDivider,
+  boxEmpty,
+  boxLine,
+  boxParagraph,
+  boxTop,
+  centerText,
+  INNER,
+  padRight,
+  paint,
+  progressBar,
+  truncate,
+  wrapText,
+} from './ansi'
+import { renderTempleLines, renderThemeArt, THEME_VISUALS } from './art'
+
+function cmdLine(label: string, cmd: string, borderColor: string = ANSI.gold): string {
+  const left = paint(`▸ ${padRight(truncate(label, 18), 18)}`, ANSI.bold, ANSI.amber)
+  const right = paint(truncate(cmd, INNER - 21), ANSI.cyan)
+  return boxLine(`${left} ${right}`, borderColor)
+}
+
+export function renderHome(baseUrl: string, state: MuseumStateSnapshot): string {
+  const totalExhibits = getAllExhibits().length
+  const totalLikes = getTotalLikes(state)
+  const signatures = state.guestbook.length
+
+  const lines: string[] = [
+    boxTop(`${museumName.toUpperCase()} — EDITION TERMINAL`, ANSI.gold),
+    boxEmpty(ANSI.gold),
+    ...renderTempleLines().map((l) => boxLine(l, ANSI.gold)),
+    boxEmpty(ANSI.gold),
+    boxLine(
+      paint(centerText('Bienvenue dans le musée interactif 3D... directement dans votre terminal.', INNER), ANSI.bold, ANSI.cream),
+      ANSI.gold,
+    ),
+    boxLine(
+      paint(centerText('Explorez 7 galeries thématiques, découvrez des objets cultes et leurs faits,', INNER), ANSI.cream),
+      ANSI.gold,
+    ),
+    boxLine(
+      paint(centerText('votez pour vos coups de cœur et signez le livre d\'or partagé avec le web.', INNER), ANSI.cream),
+      ANSI.gold,
+    ),
+    boxEmpty(ANSI.gold),
+    boxLine(
+      centerText(
+        `${paint(`${rooms.length} galeries`, ANSI.bold, ANSI.gold)}  ·  ` +
+          `${paint(`${totalExhibits} œuvres`, ANSI.bold, ANSI.cyan)}  ·  ` +
+          `${paint(`♥ ${totalLikes} coups de cœur`, ANSI.bold, ANSI.red)}  ·  ` +
+          `${paint(`✎ ${signatures} signatures`, ANSI.bold, ANSI.green)}`,
+        INNER,
+      ),
+      ANSI.gold,
+    ),
+    boxDivider('COMMANDES DISPONIBLES', ANSI.gold),
+    cmdLine('Grand Hall', `curl -sL ${baseUrl}/hall`),
+    cmdLine('Salle thématique', `curl -sL ${baseUrl}/salle/automobile`),
+    cmdLine('Fiche d\'œuvre', `curl -sL ${baseUrl}/oeuvre/delorean`),
+    cmdLine('Palmarès & Livre', `curl -sL ${baseUrl}/livre-dor`),
+    cmdLine('Visite animée', `curl -sL ${baseUrl}/visite`),
+    boxDivider('INTERACTIONS EN DIRECT (TERMINAL + WEB)', ANSI.gold),
+    boxLine(
+      paint(truncate(`♥ curl -X POST ${baseUrl}/oeuvre/delorean/aimer`, INNER), ANSI.green),
+      ANSI.gold,
+    ),
+    boxLine(
+      paint(truncate(`✎ curl -d "nom=Jury&message=Bravo" ${baseUrl}/livre-dor`, INNER), ANSI.green),
+      ANSI.gold,
+    ),
+    boxLine(
+      paint('Ouvrez la même URL dans un navigateur pour la visite 3D complète.', ANSI.slate),
+      ANSI.gold,
+    ),
+    boxBottom(ANSI.gold),
+  ]
+
+  return `${lines.join('\n')}\n`
+}
+
+export function renderHall(baseUrl: string, state: MuseumStateSnapshot): string {
+  const lines: string[] = [
+    boxTop(`${museumName.toUpperCase()} — LE GRAND HALL`, ANSI.gold),
+    boxEmpty(ANSI.gold),
+    ...boxParagraph(
+      'Sept portiques s\'alignent le long de la galerie de marbre. Choisissez une salle pour parcourir ses 3 murs d\'exposition.',
+      ANSI.gold,
+    ),
+    boxEmpty(ANSI.gold),
+    boxLine(
+      `${paint(padRight('ID', 14), ANSI.bold, ANSI.gold)} ` +
+        `${paint(padRight('GALERIE', 42), ANSI.bold, ANSI.gold)} ` +
+        `${paint(padRight('ŒUVRES', 7), ANSI.bold, ANSI.gold)} ` +
+        `${paint('♥', ANSI.bold, ANSI.red)}`,
+      ANSI.gold,
+    ),
+    boxLine(paint('─'.repeat(INNER), ANSI.slate), ANSI.gold),
+  ]
+
+  rooms.forEach((room) => {
+    const vis = THEME_VISUALS[room.facade]
+    const count = room.walls.reduce((sum, w) => sum + w.exhibits.length, 0)
+    const roomLikes = getRoomLikes(room.id, state)
+    const idCol = paint(padRight(truncate(room.id, 14), 14), ANSI.bold, vis.color)
+    const nameCol = paint(padRight(truncate(room.name, 42), 42), ANSI.cream)
+    const countCol = paint(padRight(String(count), 7), ANSI.cyan)
+    const likeCol = paint(`♥ ${roomLikes}`, roomLikes > 0 ? ANSI.red : ANSI.slate)
+    lines.push(boxLine(`${idCol} ${nameCol} ${countCol} ${likeCol}`, ANSI.gold))
+  })
+
+  lines.push(
+    boxDivider('ENTRER DANS UNE SALLE', ANSI.gold),
+    boxLine(paint(`▸ curl -sL ${baseUrl}/salle/<id>   (ex: sports, automobile, cookie, memes)`, ANSI.cyan), ANSI.gold),
+    boxLine(paint(`▸ curl -sL ${baseUrl}/livre-dor    (palmarès & signatures)  |  / (accueil)`, ANSI.slate), ANSI.gold),
+    boxBottom(ANSI.gold),
+  )
+
+  return `${lines.join('\n')}\n`
+}
+
+export function renderRoom(baseUrl: string, roomId: string, state: MuseumStateSnapshot): { status: number; body: string } {
+  const room = findRoom(roomId)
+  if (!room) {
+    return { status: 404, body: renderNotFound(baseUrl, `/salle/${roomId}`) }
+  }
+  const { color, lines: artLines } = renderThemeArt(room.facade)
+  const roomIndex = rooms.findIndex((r) => r.id === room.id)
+  const prevRoom: Room = rooms[(roomIndex + rooms.length - 1) % rooms.length]!
+  const nextRoom: Room = rooms[(roomIndex + 1) % rooms.length]!
+
+  const lines: string[] = [
+    boxTop(`SALLE ${roomIndex + 1}/${rooms.length} — ${room.name.toUpperCase()}`, color),
+    boxEmpty(color),
+    ...artLines.map((l) => boxLine(l, color)),
+    boxEmpty(color),
+    ...boxParagraph(room.intro, color),
+  ]
+
+  room.walls.forEach((wall, idx) => {
+    lines.push(boxDivider(`MUR ${idx + 1}/3 — ${wall.title.toUpperCase()}`, color))
+    for (const ex of wall.exhibits) {
+      const likes = getExhibitLikes(ex.id, state)
+      const badge = paint(`♥ ${likes}`, likes > 0 ? ANSI.red : ANSI.slate)
+      const left = `${paint('◆', color)} ${paint(truncate(ex.name, 34), ANSI.bold, ANSI.white)} ${paint(`[${ex.id}]`, ANSI.cyan)}`
+      const lineHead = `${padRight(left, INNER - 6)} ${padRight(badge, 5)}`
+      lines.push(boxLine(lineHead, color))
+      lines.push(boxLine(`  ${paint(truncate(ex.teaser, INNER - 2), ANSI.slate)}`, color))
+    }
+  })
+
+  const sampleId = room.walls[0].exhibits[0]?.id ?? 'disque'
+  lines.push(
+    boxDivider('NAVIGATION & ACTIONS', color),
+    boxLine(paint(`▸ Fiche œuvre : curl -sL ${baseUrl}/oeuvre/${sampleId}`, ANSI.cyan), color),
+    boxLine(paint(`▸ Voter ♥     : curl -sLX POST ${baseUrl}/oeuvre/${sampleId}/aimer`, ANSI.green), color),
+    boxLine(
+      paint(
+        `▸ Précédente: /salle/${prevRoom.id}  |  Suivante: /salle/${nextRoom.id}  |  Hall: /hall`,
+        ANSI.slate,
+      ),
+      color,
+    ),
+    boxBottom(color),
+  )
+
+  return { status: 200, body: `${lines.join('\n')}\n` }
+}
+
+export function renderExhibit(
+  baseUrl: string,
+  exhibitId: string,
+  state: MuseumStateSnapshot,
+  flash?: string,
+): { status: number; body: string } {
+  const ref = findExhibit(exhibitId)
+  if (!ref) {
+    return { status: 404, body: renderNotFound(baseUrl, `/oeuvre/${exhibitId}`) }
+  }
+
+  const all = getAllExhibits()
+  const idx = all.findIndex((item) => item.exhibit.id === exhibitId)
+  const prev = all[(idx + all.length - 1) % all.length]!
+  const next = all[(idx + 1) % all.length]!
+  const { room, wall, wallIndex, exhibit } = ref
+  const { color, lines: artLines } = renderThemeArt(room.facade)
+  const likes = getExhibitLikes(exhibit.id, state)
+
+  const lines: string[] = [
+    boxTop(`FICHE D'ŒUVRE — ${exhibit.name.toUpperCase()}`, color),
+  ]
+
+  if (flash) {
+    lines.push(boxLine(paint(`✓ ${truncate(flash, INNER - 2)}`, ANSI.bold, ANSI.green), color))
+    lines.push(boxDivider('', color))
+  }
+
+  lines.push(
+    ...artLines.map((l) => boxLine(l, color)),
+    boxEmpty(color),
+    boxLine(
+      `${paint('Salle :', ANSI.slate)} ${paint(truncate(room.name, 46), ANSI.bold, color)}  ` +
+        `${paint(`♥ ${likes}`, ANSI.bold, ANSI.red)}`,
+      color,
+    ),
+    boxLine(`${paint('Mur   :', ANSI.slate)} ${paint(`Mur ${wallIndex + 1}/3 — ${truncate(wall.title, 54)}`, ANSI.cream)}`, color),
+    boxLine(`${paint('Accroche :', ANSI.slate)} ${paint(truncate(exhibit.teaser, 64), ANSI.amber)}`, color),
+    boxDivider('HISTOIRE & CONTEXTE', color),
+    ...boxParagraph(exhibit.description, color),
+    boxDivider('FAITS MARQUANTS', color),
+  )
+
+  for (const fact of exhibit.facts) {
+    const wrapped = wrapText(fact, INNER - 4)
+    wrapped.forEach((wLine, i) => {
+      const prefix = i === 0 ? paint('  ★ ', color) : '    '
+      lines.push(boxLine(`${prefix}${paint(wLine, ANSI.cream)}`, color))
+    })
+  }
+
+  lines.push(
+    boxDivider('INTERAGIR & CONTINUER', color),
+    boxLine(paint(`▸ Coup de cœur : curl -sLX POST ${baseUrl}/oeuvre/${exhibit.id}/aimer`, ANSI.green), color),
+    boxLine(paint(`▸ Retour salle : curl -sL ${baseUrl}/salle/${room.id}`, ANSI.cyan), color),
+    boxLine(
+      paint(`▸ Précédente: /oeuvre/${prev.exhibit.id}  |  Suivante: /oeuvre/${next.exhibit.id}`, ANSI.slate),
+      color,
+    ),
+    boxBottom(color),
+  )
+
+  return { status: 200, body: `${lines.join('\n')}\n` }
+}
+
+export function renderGuestbook(baseUrl: string, state: MuseumStateSnapshot, flash?: string, isError = false): string {
+  const top = getTopExhibits(5, state)
+  const maxLikes = Math.max(1, ...top.map((t) => t.likes))
+
+  const lines: string[] = [
+    boxTop(`${museumName.toUpperCase()} — PALMARES & LIVRE D'OR`, ANSI.gold),
+  ]
+
+  if (flash) {
+    const symbol = isError ? '!' : '✓'
+    const flashColor = isError ? ANSI.red : ANSI.green
+    lines.push(boxLine(paint(`${symbol} ${truncate(flash, INNER - 2)}`, ANSI.bold, flashColor), ANSI.gold))
+  }
+
+  lines.push(boxDivider('TOP 5 DES ŒUVRES AIMEES (TERMINAL + WEB)', ANSI.gold))
+
+  top.forEach((entry, rank) => {
+    const bar = progressBar(entry.likes, maxLikes, 16, THEME_VISUALS[entry.room.facade].color)
+    const label = padRight(truncate(`${rank + 1}. ${entry.exhibit.name}`, 34), 34)
+    const idTag = padRight(truncate(`[${entry.exhibit.id}]`, 16), 16)
+    const count = paint(`♥ ${entry.likes}`, entry.likes > 0 ? ANSI.red : ANSI.slate)
+    lines.push(boxLine(`${paint(label, ANSI.cream)} ${paint(idTag, ANSI.slate)} ${bar} ${count}`, ANSI.gold))
+  })
+
+  lines.push(boxDivider(`LIVRE D'OR (${state.guestbook.length} SIGNATURES)`, ANSI.gold))
+
+  const recent = state.guestbook.slice(0, 6)
+  for (const entry of recent) {
+    const tag = entry.source === 'terminal' ? paint('[CLI]', ANSI.bold, ANSI.cyan) : paint('[WEB]', ANSI.bold, ANSI.magenta)
+    const dateStr = entry.createdAt.slice(11, 16)
+    lines.push(boxLine(`${tag} ${paint(truncate(entry.author, 32), ANSI.bold, ANSI.gold)} ${paint(`(${dateStr} UTC)`, ANSI.slate)}`, ANSI.gold))
+    for (const msgLine of wrapText(entry.message, INNER - 4)) {
+      lines.push(boxLine(`    ${paint(msgLine, ANSI.cream)}`, ANSI.gold))
+    }
+  }
+
+  lines.push(
+    boxDivider('SIGNER LE LIVRE D\'OR (SYNCHRONISE AVEC LE SITE WEB)', ANSI.gold),
+    boxLine(paint(truncate(`curl -sL -d "nom=Ada&message=Superbe!" ${baseUrl}/livre-dor`, INNER), ANSI.green), ANSI.gold),
+    boxLine(paint(`▸ Retour au hall : curl -sL ${baseUrl}/hall  |  Accueil : /`, ANSI.slate), ANSI.gold),
+    boxBottom(ANSI.gold),
+  )
+
+  return `${lines.join('\n')}\n`
+}
+
+export function renderNotFound(baseUrl: string, missingPath: string): string {
+  const lines: string[] = [
+    boxTop('404 — GALERIE INTROUVABLE', ANSI.red),
+    boxEmpty(ANSI.red),
+    ...boxParagraph(`Le chemin "${truncate(missingPath, 48)}" ne correspond à aucune galerie ni œuvre du ${museumName}.`, ANSI.red),
+    boxDivider('CHEMINS VALIDES', ANSI.red),
+    boxLine(paint(`▸ Accueil     : curl -sL ${baseUrl}/`, ANSI.cyan), ANSI.red),
+    boxLine(paint(`▸ Grand Hall  : curl -sL ${baseUrl}/hall`, ANSI.cyan), ANSI.red),
+    boxLine(paint(`▸ Salles      : ${rooms.map((r) => r.id).join(', ')}`, ANSI.cream), ANSI.red),
+    boxLine(paint(`▸ Livre d'or  : curl -sL ${baseUrl}/livre-dor`, ANSI.cyan), ANSI.red),
+    boxBottom(ANSI.red),
+  ]
+  return `${lines.join('\n')}\n`
+}
+
+export function renderTourFrames(baseUrl: string, state: MuseumStateSnapshot): string[] {
+  const frames: string[] = []
+  const steps = [
+    { step: 1, title: 'APPROCHE DU TEMPLE', gap: 0, note: 'Vous gravissez les six marches de marbre vers le portique dorique...' },
+    { step: 2, title: 'OUVERTURE DES PORTES DE BRONZE', gap: 4, note: 'Les vantaux de bronze s\'écartent lentement sur le Grand Hall...' },
+    { step: 3, title: 'ENTREE DANS LE GRAND HALL', gap: 8, note: 'Sept galeries thématiques s\'illuminent devant vous !' },
+  ]
+
+  for (const s of steps) {
+    const door = s.gap === 0 ? '║ :: ║' : `║${' '.repeat(s.gap)}║`
+    const lines = [
+      boxTop(`VISITE GUIDEE ANIMEE — ETAPE ${s.step}/10`, ANSI.gold),
+      boxEmpty(ANSI.gold),
+      boxLine(paint(centerText('/\\', INNER), ANSI.bold, ANSI.gold), ANSI.gold),
+      boxLine(paint(centerText('____/  AGORA  \\____', INNER), ANSI.bold, ANSI.gold), ANSI.gold),
+      boxLine(paint(centerText('[======================]', INNER), ANSI.gold), ANSI.gold),
+      boxLine(paint(centerText(`||  ||  ${door}  ||  ||`, INNER), ANSI.cream), ANSI.gold),
+      boxLine(paint(centerText(`||  ||  ${door}  ||  ||`, INNER), ANSI.cream), ANSI.gold),
+      boxLine(paint(centerText('__________________________', INNER), ANSI.cream), ANSI.gold),
+      boxEmpty(ANSI.gold),
+      boxLine(paint(centerText(s.title, INNER), ANSI.bold, ANSI.amber), ANSI.gold),
+      boxLine(paint(centerText(truncate(s.note, INNER), INNER), ANSI.cream), ANSI.gold),
+      boxLine(centerText(progressBar(s.step, 10, 40, ANSI.gold), INNER), ANSI.gold),
+      boxBottom(ANSI.gold),
+    ]
+    frames.push(`${ANSI.clear}${lines.join('\n')}\n`)
+  }
+
+  rooms.forEach((room, i) => {
+    const { color, lines: artLines } = renderThemeArt(room.facade)
+    const stepNum = i + 4
+    const lines = [
+      boxTop(`VISITE GUIDEE — GALERIE ${i + 1}/${rooms.length}`, color),
+      boxEmpty(color),
+      ...artLines.map((l) => boxLine(l, color)),
+      boxEmpty(color),
+      boxLine(paint(centerText(truncate(room.name, INNER), INNER), ANSI.bold, ANSI.white), color),
+      boxLine(paint(centerText(truncate(room.intro, INNER), INNER), ANSI.cream), color),
+      boxEmpty(color),
+      boxLine(centerText(progressBar(stepNum, 10, 40, color), INNER), color),
+      boxLine(paint(centerText(`curl -sL ${baseUrl}/salle/${room.id}`, INNER), ANSI.slate), color),
+      boxBottom(color),
+    ]
+    frames.push(`${ANSI.clear}${lines.join('\n')}\n`)
+  })
+
+  // Final crisp static summary frame so live viewers finish on an actionable screen
+  frames.push(`${ANSI.clear}${renderHome(baseUrl, state)}`)
+  return frames
+}

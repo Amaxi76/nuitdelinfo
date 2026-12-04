@@ -1,0 +1,98 @@
+import roomsData from './rooms.json'
+
+export type ModelKind =
+  | 'woodWheel' | 'engine' | 'gearbox' | 'battery'
+  | 'discus' | 'halteres' | 'football'
+  | 'smartphone' | 'chip' | 'drone'
+  | 'cookie' | 'macarons' | 'chocolateBar'
+  | 'roulette' | 'dice' | 'chips'
+  | 'toilet' | 'paperRoll' | 'faucet'
+  | 'cursor' | 'modem' | 'emoji'
+  | 'supra' | 'delorean' | 'f1' | 'amphibious' | 'flyingCar' | 'inflatableCar'
+
+export type FacadeKind = 'sports' | 'tech' | 'automobile' | 'cookie' | 'casino' | 'toilets' | 'memes'
+export type StageKind = 'classic' | 'showroom'
+export type StandKind = 'plinth' | 'platform' | 'pool' | 'paddock' | 'none'
+
+export interface FxConfig {
+  lift: number
+  float: number
+  floatSpeed: number
+  spin: number
+  hoverScale: number
+  halo: number | null
+  haloIntensity: number
+  shadow: number
+  light: number
+}
+
+export interface Display {
+  stand?: StandKind
+  at?: [side: number, depth: number]
+  radius?: number
+  scale?: number
+  fx?: Partial<FxConfig>
+}
+
+export interface Exhibit {
+  id: string
+  name: string
+  teaser: string
+  description: string
+  facts: string[]
+  model?: ModelKind
+  display?: Display
+}
+
+export interface Wall {
+  title: string
+  exhibits: Exhibit[]
+}
+
+export interface Theme {
+  wall: number
+  floor: number
+  accent: number
+  door: number
+  light: number
+}
+
+export interface Room {
+  id: string
+  name: string
+  intro: string
+  facade: FacadeKind
+  theme: Theme
+  stage?: StageKind
+  walls: [left: Wall, front: Wall, right: Wall]
+}
+
+export interface ExhibitRef {
+  room: Room
+  wall: Wall
+  wallIndex: number
+  exhibit: Exhibit
+}
+
+export const museumName = "Musée de l'Agora"
+export const rooms: Room[] = roomsData as Room[]
+
+export function findRoom(id: string): Room | undefined {
+  return rooms.find((room) => room.id === id)
+}
+
+export function getAllExhibits(): ExhibitRef[] {
+  const list: ExhibitRef[] = []
+  for (const room of rooms) {
+    room.walls.forEach((wall, wallIndex) => {
+      for (const exhibit of wall.exhibits) {
+        list.push({ room, wall, wallIndex, exhibit })
+      }
+    })
+  }
+  return list
+}
+
+export function findExhibit(id: string): ExhibitRef | undefined {
+  return getAllExhibits().find((item) => item.exhibit.id === id)
+}
