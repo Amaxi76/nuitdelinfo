@@ -82,7 +82,7 @@ export const showroom: Stage = {
         place(box(2.2, 4.4, 0.02, M.glass(0xdfe8f0)), w, x, R / 2 - 0.14, 2.8)
         for (const dx of [-1.12, 1.12]) place(box(0.06, 4.5, 0.12, dark()), w, x + dx, R / 2 - 0.12, 2.8)
       }
-      const title = sign(room.walls[w]!.title.toUpperCase(), 12, 0.75, { fg: '#eef2f6', glow: LIGHTING.textGlow, font: `300 SIZEpx 'Helvetica Neue', Helvetica, Arial, sans-serif` })
+      const title = sign(room.walls![w]!.title.toUpperCase(), 12, 0.75, { fg: '#eef2f6', glow: LIGHTING.textGlow, font: `300 SIZEpx 'Helvetica Neue', Helvetica, Arial, sans-serif` })
       place(box(13, 1.3, 0.06, M.matte(0x0e0f11, 0.5)), w, 0, R / 2 - 0.2, 6.4) // dark fascia so the lettering always reads
       place(title, w, 0, R / 2 - 0.25, 6.4)
     }

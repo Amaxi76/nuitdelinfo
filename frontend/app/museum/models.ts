@@ -6,9 +6,9 @@ export type ModelKind =
   | 'woodWheel' | 'engine' | 'gearbox' | 'battery'
   | 'discus' | 'halteres' | 'football'
   | 'smartphone' | 'chip' | 'drone'
-  | 'cookie' | 'macarons' | 'chocolateBar'
+  | 'cookie' | 'macarons' | 'chocolateBar' | 'labCookie'
   | 'roulette' | 'dice' | 'chips'
-  | 'toilet' | 'paperRoll' | 'faucet'
+  | 'toilet' | 'paperRoll' | 'faucet' | 'shellToilet'
   | 'cursor' | 'modem' | 'emoji'
   | 'supra' | 'delorean' | 'f1' | 'amphibious' | 'flyingCar' | 'inflatableCar'
 
@@ -295,6 +295,15 @@ function cookie(): Model {
   return { object: new THREE.Group().add(c) }
 }
 
+// Laboratoire des cookies: standing cookie, chip face towards the visitor (+z), base on y = 0.
+function labCookie(): Model {
+  const r = 0.55
+  const c = cookieMesh(r)
+  c.rotation.x = Math.PI / 2
+  c.position.y = r
+  return { object: new THREE.Group().add(c) }
+}
+
 function macarons(): Model {
   const g = new THREE.Group()
   const colors = [0xf2b8c6, 0xb9e0a5, 0xf7d58b, 0xc6b3e6, 0x8a5a3c]
@@ -437,6 +446,28 @@ function toilet(): Model {
   return { object: g }
 }
 
+// PLACEHOLDER of the toilet room's centrepiece (ToiletRoom.vue): toilet + nacre scallop shell slowly turning
+// beside it. To use the real file instead, add an entry for 'toilette-coquillage' in data/assets.ts.
+function shellToilet(): Model {
+  const g = new THREE.Group()
+  g.add(toilet().object)
+  const nacre = new THREE.MeshPhysicalMaterial({ color: 0xf6e9e0, roughness: 0.25, iridescence: 1, iridescenceIOR: 1.6, side: THREE.DoubleSide })
+  const shell = new THREE.Group()
+  // Fan of ribs over a cupped half disc, hinge at the bottom.
+  shell.add(mesh(new THREE.SphereGeometry(0.2, 32, 8, -Math.PI / 2, Math.PI, 0, 0.9).scale(1, 1, 0.35).rotateX(-Math.PI / 2), nacre, 0, 0, 0))
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI / 2 + ((i + 0.5) / 9) * Math.PI
+    const rib = mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.19, 8), nacre, Math.sin(a) * 0.09, Math.cos(a) * 0.09, 0.03)
+    rib.rotation.z = -a
+    shell.add(rib)
+  }
+  shell.add(mesh(new THREE.BoxGeometry(0.09, 0.04, 0.03), nacre, 0, -0.01, 0.01)) // hinge "ears"
+  const pivot = new THREE.Group().add(shell)
+  pivot.position.set(0.42, 0.72, 0.12)
+  g.add(pivot)
+  return { object: g, update: (t, active) => (pivot.rotation.y = t * (active ? 0.9 : 0.4)) }
+}
+
 function paperRoll(): Model {
   const g = new THREE.Group()
   const roll = lathe([[0.05, -0.12], [0.16, -0.12], [0.16, 0.12], [0.05, 0.12], [0.05, -0.12]], M.matte(0xfbfaf6, 0.9))
@@ -535,6 +566,7 @@ export const buildModel: Record<ModelKind, () => Model> = {
   chip,
   drone,
   cookie,
+  labCookie,
   macarons,
   chocolateBar,
   roulette,
@@ -543,6 +575,7 @@ export const buildModel: Record<ModelKind, () => Model> = {
   toilet,
   paperRoll,
   faucet,
+  shellToilet,
   cursor,
   modem,
   emoji,

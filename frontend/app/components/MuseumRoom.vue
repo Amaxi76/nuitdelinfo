@@ -15,10 +15,11 @@ const emit = defineEmits<{ exit: [] }>()
 
 // Views clockwise from above: 0 left wall, 1 front wall, 2 right wall, 3 exit door (behind the entry point).
 const DOOR = 3
+const walls = props.room.walls! // wall-less rooms use ToiletRoom
 const stage = stages[props.room.stage ?? 'classic']
 const ROOM = stage.size // square room, metres
 const view = ref(1)
-const title = (v: number) => (v === DOOR ? 'Sortie' : props.room.walls[v]!.title)
+const title = (v: number) => (v === DOOR ? 'Sortie' : walls[v]!.title)
 const leftView = computed(() => (view.value + 3) % 4)
 const rightView = computed(() => (view.value + 1) % 4)
 
@@ -102,7 +103,7 @@ useScene(host, ({ scene, camera, canvas }) => {
   // exhibit.display, falling back to the stage's defaults (a row of pedestals).
   type Live = { holder: THREE.Group; model: Model; exhibit: Exhibit; phase: number; fx: Fx; top: number; base: number; show: ReturnType<typeof presentation>; stand: Stand }
   const live: Live[] = []
-  props.room.walls.forEach((wall, w) => {
+  walls.forEach((wall, w) => {
     const { yaw, fwd, right } = wallFrame(w)
     wall.exhibits.forEach((exhibit, j) => {
       const d = exhibit.display ?? {}
