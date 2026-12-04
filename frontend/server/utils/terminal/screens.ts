@@ -78,11 +78,11 @@ export function renderHome(baseUrl: string, state: MuseumStateSnapshot): string 
     cmdLine('Visite animée', `curl -sL ${baseUrl}/visite`),
     boxDivider('INTERACTIONS EN DIRECT (TERMINAL + WEB)', ANSI.gold),
     boxLine(
-      paint(truncate(`♥ Voter : curl -sLX POST ${baseUrl}/oeuvre/delorean/aimer`, INNER), ANSI.green),
+      paint(truncate(`♥ curl -X POST ${baseUrl}/oeuvre/delorean/aimer`, INNER), ANSI.green),
       ANSI.gold,
     ),
     boxLine(
-      paint(truncate(`✎ Signer: curl -sL -d "nom=Jury&message=Bravo" ${baseUrl}/livre-dor`, INNER), ANSI.green),
+      paint(truncate(`✎ curl -d "nom=Jury&message=Bravo" ${baseUrl}/livre-dor`, INNER), ANSI.green),
       ANSI.gold,
     ),
     boxLine(
